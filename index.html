@@ -118,6 +118,7 @@ details>div{padding-bottom:14px;display:grid;gap:10px}
 details label{display:flex;justify-content:space-between;align-items:center;gap:10px;color:var(--mute)}
 details select,details input{height:40px;border-radius:10px;border:0;background:var(--card2);padding:0 10px;font-size:16px;color-scheme:dark}
 #goal{width:6em;text-align:right}
+#bk{width:100%;border:0;border-radius:10px;background:var(--card2);padding:10px;font:13px/1.4 ui-monospace,monospace;color:var(--ink);resize:vertical}
 .list{list-style:none;margin:0;padding:0}
 .list li{display:flex;justify-content:space-between;align-items:center;padding:2px 0;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
 .x{border:0;background:none;color:var(--mute);font-size:18px;width:36px;height:36px}
@@ -167,6 +168,12 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
     <label>Doelgewicht (kg) <input id="goal" inputmode="decimal" autocomplete="off" placeholder="–"></label>
     <label>Vaste rustdag <select id="rest"></select></label>
     <p style="margin:0;color:var(--mute)">Schema: push, pull, legs, push, pull, legs, rust. Een nieuwe vaste rustdag kiezen wist je geruilde dagen. Gezond aankomen: ongeveer 0,25 tot 0,5 kg per week.</p>
+  </div></details>
+  <details><summary>Back-up</summary><div>
+    <p style="margin:0;color:var(--mute)">Zet je gegevens over naar een ander apparaat of de app: kopieer hier de back-up, plak hem daar en tik op Herstel.</p>
+    <textarea id="bk" rows="3" placeholder="Plak hier een back-up" spellcheck="false" autocomplete="off"></textarea>
+    <div class="row2"><button class="sbtn ghost" id="bkCopy">Kopieer back-up</button><button class="sbtn ghost" id="bkLoad">Herstel</button></div>
+    <p id="bkMsg" style="margin:0;color:var(--mute)" hidden></p>
   </div></details>
   <p id="sync"></p>
 </main>
@@ -471,7 +478,23 @@ $('wf').onsubmit=e=>{
 };
 $('goal').onchange=e=>{const v=num(e.target.value);state.goal=v>20&&v<400?Math.round(v*10)/10:null;persist();render()};
 const roChart=new ResizeObserver(drawChart);roChart.observe($('chart'));
+let bkArm=false;
+const bkSay=t=>{const m=$('bkMsg');m.hidden=false;m.textContent=t};
+$('bkCopy').onclick=async()=>{
+  const txt=JSON.stringify(state);bkArm=false;
+  try{await Promise.race([navigator.clipboard.writeText(txt),new Promise((_,r)=>setTimeout(r,1200))]);bkSay('Back-up gekopieerd. Plak hem in het back-upvak op je andere apparaat.');return}catch(e){}
+  const ta=$('bk');ta.value=txt;ta.select();let ok=false;try{ok=document.execCommand('copy')}catch(e){}
+  bkSay(ok?'Back-up gekopieerd. Plak hem in het back-upvak op je andere apparaat.':'De back-up staat in het vak hierboven. Selecteer alles en kopieer hem.');
+};
+$('bkLoad').onclick=()=>{
+  let o;try{o=JSON.parse($('bk').value.trim())}catch(e){bkArm=false;bkSay('Dit is geen geldige back-up. Plak de hele tekst.');return}
+  if(!o||typeof o!=='object'||typeof o.log!=='object'){bkArm=false;bkSay('Dit is geen geldige back-up.');return}
+  if(!bkArm){bkArm=true;bkSay('Dit vervangt al je huidige gegevens hier. Tik nog een keer op Herstel om door te gaan.');return}
+  bkArm=false;state=normalize(o);ask=null;$('rest').value=state.rest;persist();render();fillW();$('bk').value='';
+  {const n=Object.keys(state.log).length;bkSay('Hersteld: '+n+(n===1?' dag':' dagen')+' aan gegevens.')}
+};
 setSync('local');render();fillW();
+document.addEventListener('visibilitychange',()=>{if(document.hidden)return;if($('wd').value<key(today()))$('wd').value=key(today());$('wd').max=key(today());render();fillW()});
 
 (async()=>{
   if(!window.claude?.use)return;
