@@ -296,7 +296,7 @@ function renderToday(){
   let h='';
   if(ty==='rest'){
     const sw=isSwap(t);
-    h=`<h2>Vandaag rust${sw?' (geruild)':''}</h2><p style="margin:0" class="muted">Morgen weer: ${TYPES[typeOf(addDays(t,1))].n}.${sw?' Daarna weer zes dagen trainen.':''}</p>`;
+    h=`<h2>Vandaag rust${sw?' (geruild)':''}</h2><p style="margin:0" class="muted">Morgen weer: ${TYPES[typeOf(addDays(t,1))].n}. Dat is de eerste van je 6 trainingsdagen, daarna rust je op ${nr(t)}.</p>`;
     if(sw)h+=`<button class="linkbtn" data-undo="${key(t)}">Toch niet ruilen</button>`;
   }else{
     const T=TYPES[ty],dn=done(t);
