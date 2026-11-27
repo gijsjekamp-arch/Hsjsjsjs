@@ -6,11 +6,11 @@
 <style>
 /* VOICE everyday, quiet, a phone app you open twice a day
    IDEA a dark training app: one big action, everything else small and calm
-   PICTURE today's workout name + big check button; small week dots, 12-week grid and weight line below
+   PICTURE today's workout name + big check button, big habit rows; small week dots, 12-week grid and weight line below
    COLOUR near-black ground, dark cards, white ink; push red, pull blue, legs yellow; green for weight
    TYPE Manrope throughout, heavy for the few big things
    LAYOUT one phone-width column centred on every screen; big: check button and weight entry */
-:root{color-scheme:dark;--bg:#0b0c0f;--card:#15171c;--card2:#1f222a;--ink:#f2f3f5;--mute:#8a909b;--line:#2a2e37;--push:#ff5c52;--pull:#4f8fff;--legs:#ffc83d;--gain:#3ddc84;--on:#0b0c0f}
+:root{color-scheme:dark;--bg:#0b0c0f;--card:#15171c;--card2:#1f222a;--ink:#f2f3f5;--mute:#8a909b;--line:#2a2e37;--push:#ff5c52;--pull:#4f8fff;--legs:#ffc83d;--gain:#3ddc84;--habit:#2dd4bf;--on:#0b0c0f}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html{background:var(--bg)}
 body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 Manrope,system-ui,sans-serif;overflow-x:clip}
@@ -79,6 +79,28 @@ svg text.lab{fill:var(--ink);font-weight:800}
 .c.swap{background:radial-gradient(circle,var(--mute) 0 2px,transparent 2.5px);box-shadow:inset 0 0 0 1px var(--line)}
 .c.fut{background:transparent}
 .c.now{outline:1.5px solid var(--ink);outline-offset:1px}
+.hlist{display:grid;gap:8px;margin-top:12px}
+.hb{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;border:0;border-radius:16px;background:var(--card2);padding:0 14px 0 18px;text-align:left}
+.hb .hn{flex:1;font-size:16px;font-weight:700;overflow-wrap:anywhere}
+.hb .hs{font-size:13px;color:var(--mute);white-space:nowrap}
+.hb i{flex:none;width:30px;height:30px;border-radius:50%;box-shadow:inset 0 0 0 2px var(--line);display:grid;place-items:center;font-style:normal;font-weight:800;color:var(--on)}
+.hb.on i{background:var(--habit);box-shadow:none}
+.hb.on .hn{color:var(--mute)}
+.alldone{font-size:13px;color:var(--habit);text-align:center;margin:10px 0 0;font-weight:700}
+.edit{display:grid;gap:8px;margin-top:12px}
+.er{display:flex;gap:6px;align-items:center}
+.edit input{flex:1;height:44px;border-radius:10px;border:0;background:var(--card2);padding:0 12px;font-size:16px;width:100%}
+.edit form{display:flex;gap:6px}
+.edit form .sbtn{padding:0 14px}
+.sugs{display:flex;flex-wrap:wrap;gap:6px}
+.sug{border:0;background:var(--card2);border-radius:99px;padding:8px 12px;font-size:13px;font-weight:600;color:var(--ink)}
+.sub{font-size:13px;color:var(--mute);margin:6px 0 0}
+.strip{display:grid;grid-template-columns:repeat(28,minmax(0,1fr));gap:2px;margin:6px 0 14px}
+.strip span{height:12px;border-radius:2px;background:var(--line)}
+.strip .on{background:var(--habit)}
+.strip .fut{background:transparent}
+.strip .now{outline:1.5px solid var(--ink);outline-offset:1px}
+#hov .lbl strong{font-weight:800}
 details{background:var(--card);border-radius:16px;padding:0 16px;font-size:13px}
 summary{padding:14px 0;color:var(--mute);font-weight:700;cursor:pointer;list-style:none;display:flex;justify-content:space-between}
 summary::after{content:"+";font-size:16px}
@@ -102,10 +124,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 
   <section class="card" id="today" aria-live="polite"></section>
 
-  <section class="card">
-    <div class="lbl"><span><span id="wkLabel">Deze week</span> · <strong id="cnt">0/6</strong></span><span class="nav"><button id="prev" aria-label="Vorige week">‹</button><button id="next" aria-label="Volgende week">›</button></span></div>
-    <div class="week" id="days"></div>
-  </section>
+  <section class="card" id="habits"></section>
+
 
   <section class="card">
     <div class="lbl"><span>Gewicht</span><input type="date" id="wd" aria-label="Datum"></div>
@@ -121,10 +141,17 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
   </section>
 
   <section class="card">
+    <div class="lbl"><span><span id="wkLabel">Deze week</span> · <strong id="cnt">0/6</strong></span><span class="nav"><button id="prev" aria-label="Vorige week">‹</button><button id="next" aria-label="Volgende week">›</button></span></div>
+    <div class="week" id="days"></div>
+  </section>
+
+  <section class="card">
     <div class="lbl"><span>Laatste 12 weken</span><strong id="pct"></strong></div>
     <div class="heat" id="heat" role="img" aria-label="Trainingen per dag, laatste 12 weken. Leeg vakje is gemist, stip is rust."></div>
     <div class="stats" id="cstats"></div>
   </section>
+
+  <section class="card"><div class="lbl"><span>Gewoontes, laatste 4 weken</span></div><div id="hov" style="margin-top:10px"></div></section>
 
   <details><summary>Metingen</summary><div><ul class="list" id="list"></ul></div></details>
   <details><summary>Instellingen</summary><div>
@@ -146,26 +173,32 @@ const RANGES=[[30,'1M'],[90,'3M'],[365,'1J'],[0,'Alles']];
 const LS='ppl-logboek-v1';
 const $=id=>document.getElementById(id);
 
-const blank=()=>({log:{},rest:6,goal:null,swaps:[]});
+const SUGG=[['water','2 liter water'],['mediteren','Mediteren'],['dagboek','Dagboek of dankbaarheid'],['opruimen','10 min opruimen'],['eten','Genoeg gegeten'],['eiwit','Eiwitdoel gehaald'],['slaap','Voor middernacht in bed'],['opstaan','Op tijd opgestaan'],['wandelen','20 min wandelen'],['zon','Ochtendlicht buiten'],['stretchen','10 min stretchen'],['lezen','10 bladzijden lezen'],['schermvrij','Geen telefoon in bed'],['koken','Zelf gekookt'],['geld','Uitgaven bijgehouden'],['contact','Iemand gesproken'],['bed','Bed opgemaakt'],['douche','Koud douchen'],['vitamines','Vitamines genomen'],['alcohol','Geen alcohol']];
+const DEFH=['water','mediteren','dagboek','opruimen'];
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const HID=/^[a-z0-9]{1,16}$/;
+const blank=()=>({log:{},rest:6,goal:null,swaps:[],habits:SUGG.filter(x=>DEFH.includes(x[0])).map(x=>({id:x[0],n:x[1]}))});
 function normalize(o){
   const s=blank();
   if(!o||typeof o!=='object')return s;
   if(Number.isInteger(o.rest)&&o.rest>=0&&o.rest<7)s.rest=o.rest;
   if(typeof o.goal==='number'&&isFinite(o.goal)&&o.goal>20&&o.goal<400)s.goal=o.goal;
   if(Array.isArray(o.swaps))s.swaps=[...new Set(o.swaps.filter(k=>typeof k==='string'&&/^\d{4}-\d\d-\d\d$/.test(k)))].sort().slice(-500);
+  if(Array.isArray(o.habits)){const seen=new Set();s.habits=o.habits.filter(h=>h&&typeof h.id==='string'&&HID.test(h.id)&&typeof h.n==='string'&&h.n.trim()&&!seen.has(h.id)&&seen.add(h.id)).slice(0,20).map(h=>({id:h.id,n:h.n.trim().slice(0,40)}))}
   const L=o.log&&typeof o.log==='object'?o.log:{};
   for(const k of Object.keys(L)){
     if(!/^\d{4}-\d\d-\d\d$/.test(k))continue;
     const e=L[k]||{},r={};
     if(e.d===true)r.d=true;
     if(typeof e.w==='number'&&isFinite(e.w)&&e.w>20&&e.w<400)r.w=Math.round(e.w*10)/10;
-    if(r.d||r.w!=null)s.log[k]=r;
+    if(e.h&&typeof e.h==='object'){const h={};for(const id of Object.keys(e.h))if(HID.test(id)&&e.h[id]===true)h[id]=true;if(Object.keys(h).length)r.h=h}
+    if(r.d||r.w!=null||r.h)s.log[k]=r;
   }
   return s;
 }
 let state=blank();
 try{state=normalize(JSON.parse(localStorage.getItem(LS)||'null'))}catch(e){}
-let ref=null,saving=false,dirty=false,weekOff=0,range=90,mode='local',anchors=[],ask=null;
+let ref=null,saving=false,dirty=false,weekOff=0,range=90,mode='local',anchors=[],ask=null,hOff=0,editing=false;
 try{const r=+localStorage.getItem(LS+'-range');if(RANGES.some(x=>x[0]===r))range=r}catch(e){}
 
 const pad=n=>String(n).padStart(2,'0');
@@ -204,7 +237,8 @@ function setEntry(k,patch){
   const e={...(state.log[k]||{}),...patch};
   if(!e.d)delete e.d;
   if(e.w==null)delete e.w;
-  if(e.d||e.w!=null)state.log[k]=e;else delete state.log[k];
+  if(e.h&&!Object.keys(e.h).length)delete e.h;
+  if(e.d||e.w!=null||e.h)state.log[k]=e;else delete state.log[k];
   persist();render();
 }
 function saveLocal(){try{localStorage.setItem(LS,JSON.stringify(state))}catch(e){}}
@@ -357,7 +391,35 @@ function drawChart(){
   if(showGoal){let gy=Y(state.goal)+4;if(Math.abs(gy-ly-4)<16)gy=ly+4+(gy<ly+4?-16:16);o+=`<text x="${W-m.r+7}" y="${gy}">doel</text>`}
   s.innerHTML=`<svg viewBox="0 0 ${W} ${H}" aria-hidden="true">${o}</svg>`;
 }
-function render(){rebuild();$('streak').textContent=streak();renderToday();renderWeek();renderHeat();renderWeight()}
+const hdone=(d,id)=>!!state.log[key(d)]?.h?.[id];
+function toggleHabit(k,id){const h={...(state.log[k]?.h||{})};if(h[id])delete h[id];else h[id]=true;setEntry(k,{h})}
+function hstreak(id){let d=today(),s=0;if(!hdone(d,id))d=addDays(d,-1);while(hdone(d,id)&&s<5000){s++;d=addDays(d,-1)}return s}
+function hstart(id){let m=null;for(const k in state.log)if(state.log[k].h?.[id]&&(!m||k<m))m=k;return m?parse(m):null}
+function renderHabits(){
+  const el=$('habits'),H=state.habits,d=addDays(today(),hOff),n=H.filter(h=>hdone(d,h.id)).length;
+  let h=`<div class="lbl"><span>Gewoontes · <strong>${n}/${H.length}</strong></span><div class="seg"><button data-hoff="-1" aria-pressed="${hOff===-1}">Gisteren</button><button data-hoff="0" aria-pressed="${hOff===0}">Vandaag</button></div></div>`;
+  if(editing){
+    const have=new Set(H.map(x=>x.id));
+    h+=`<div class="edit">${H.map(x=>`<div class="er"><input value="${esc(x.n)}" data-ren="${x.id}" maxlength="40" aria-label="Naam gewoonte"><button class="x" data-rm="${x.id}" aria-label="Verwijder ${esc(x.n)}">×</button></div>`).join('')}
+      <form id="hAdd"><input id="hNew" maxlength="40" placeholder="Eigen gewoonte" autocomplete="off"><button class="sbtn">Toevoegen</button></form>
+      <p class="sub">Ideeën, tik om toe te voegen:</p><div class="sugs">${SUGG.filter(x=>!have.has(x[0])).map(x=>`<button class="sug" data-add="${x[0]}">+ ${esc(x[1])}</button>`).join('')}</div>
+      <button class="sbtn" data-edit style="margin-top:6px">Klaar</button></div>`;
+  }else{
+    h+=H.length?`<div class="hlist">${H.map(x=>{const on=hdone(d,x.id),st=hstreak(x.id);return`<button class="hb${on?' on':''}" data-h="${x.id}" aria-pressed="${on}"><span class="hn">${esc(x.n)}</span><span class="hs">${st>1?st+' op rij':''}</span><i>${on?'✓':''}</i></button>`}).join('')}</div>`:`<p class="sub">Nog geen gewoontes. Tik op Wijzig om er een toe te voegen.</p>`;
+    if(H.length&&n===H.length)h+=`<p class="alldone">Alles gedaan${hOff?' gisteren':' vandaag'}. Lekker bezig.</p>`;
+    h+=`<button class="link" data-edit>Gewoontes wijzigen</button>`;
+  }
+  el.innerHTML=h;
+}
+function renderHabitOverview(){
+  const t=today(),days=[...Array(28)].map((_,i)=>addDays(t,i-27));
+  $('hov').innerHTML=state.habits.length?state.habits.map(x=>{
+    const st=hstart(x.id);let g=0,n=0;
+    const cells=days.map(d=>{const on=hdone(d,x.id),now=+d===+t?' now':'';if(!st||d<st)return`<span class="fut"></span>`;if(!(+d===+t&&!on)){n++;if(on)g++}return`<span class="${on?'on':''}${now}"></span>`}).join('');
+    return`<div class="lbl"><span>${esc(x.n)}</span><strong>${n?Math.round(g/n*100)+'%':'–'}</strong></div><div class="strip">${cells}</div>`;
+  }).join(''):'<p class="sub">Nog geen gewoontes.</p>';
+}
+function render(){rebuild();renderHabits();renderHabitOverview();$('streak').textContent=streak();renderToday();renderWeek();renderHeat();renderWeight()}
 
 $('rest').innerHTML=WDL.map((n,i)=>`<option value="${i}">${n}</option>`).join('');
 $('rest').value=state.rest;
@@ -365,6 +427,17 @@ $('rest').onchange=e=>{state.rest=+e.target.value;state.swaps=[];ask=null;persis
 $('prev').onclick=()=>{weekOff--;renderWeek()};
 $('next').onclick=()=>{if(weekOff<0){weekOff++;renderWeek()}};
 $('today').addEventListener('click',e=>{const b=e.target.closest('[data-ask],[data-swap],[data-cancel],[data-undo]');if(!b)return;if(b.dataset.ask){ask=b.dataset.ask;renderToday()}else if(b.dataset.swap)doSwap(b.dataset.swap);else if(b.dataset.undo)undoSwap(b.dataset.undo);else{ask=null;renderToday()}});
+const hb=$('habits');
+hb.addEventListener('click',e=>{
+  const b=e.target.closest('[data-h],[data-hoff],[data-edit],[data-rm],[data-add]');if(!b)return;
+  if(b.dataset.h)toggleHabit(key(addDays(today(),hOff)),b.dataset.h);
+  else if(b.dataset.hoff!=null){hOff=+b.dataset.hoff;renderHabits()}
+  else if(b.hasAttribute('data-edit')){editing=!editing;renderHabits()}
+  else if(b.dataset.rm){state.habits=state.habits.filter(x=>x.id!==b.dataset.rm);persist();render()}
+  else if(b.dataset.add){const sg=SUGG.find(x=>x[0]===b.dataset.add);if(sg&&state.habits.length<20){state.habits=[...state.habits,{id:sg[0],n:sg[1]}];persist();render()}}
+});
+hb.addEventListener('change',e=>{const id=e.target.dataset?.ren;if(!id)return;const v=e.target.value.trim().slice(0,40);if(!v)return;state.habits=state.habits.map(x=>x.id===id?{...x,n:v}:x);persist();renderHabitOverview()});
+hb.addEventListener('submit',e=>{e.preventDefault();const v=$('hNew').value.trim().slice(0,40);if(!v||state.habits.length>=20)return;state.habits=[...state.habits,{id:'c'+Date.now().toString(36),n:v}];persist();render();$('hNew')?.focus()});
 $('days').onclick=e=>{const b=e.target.closest('.d[data-k]');if(b&&!b.disabled)setEntry(b.dataset.k,{d:!state.log[b.dataset.k]?.d})};
 $('range').onclick=e=>{const b=e.target.closest('[data-r]');if(!b)return;range=+b.dataset.r;try{localStorage.setItem(LS+'-range',range)}catch(er){}renderWeight()};
 $('list').onclick=e=>{const b=e.target.closest('[data-del]');if(b)setEntry(b.dataset.del,{w:null})};
