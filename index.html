@@ -1,165 +1,139 @@
 <title>PPL logboek</title>
 <meta name="claude:viewport-fit-sides" content="cover">
+<meta name="theme-color" content="#0b0c0f">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-/* VOICE everyday, motivating, no fuss
-   IDEA a loaded barbell: every finished training loads a coloured bumper plate onto the bar
-   PICTURE this week's barbell (one plate per training: push red, pull blue, legs yellow) and a weight curve climbing to its goal
-   COLOUR white / near-black ink, bumper red, blue, yellow; green for weight gained
-   TYPE Barlow Condensed 800 + Barlow
-   LAYOUT laptop: title with streak, then two panels (week | weight); phone: title, bar, days, today, weight */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#111214);--panel:light-dark(#f3f3f0,#1b1c1f);--ink:light-dark(#141518,#f1f1ee);--mute:light-dark(#5b5d63,#a5a7ad);--line:light-dark(#d6d6d1,#36383d);--push:light-dark(#d8322a,#ef4b40);--pull:light-dark(#1d5bd0,#5088f0);--legs:light-dark(#e6a800,#f5c22e);--gain:light-dark(#168a4b,#3cc878);--steel:light-dark(#8e9097,#71747b)}
-:root[data-theme=light]{color-scheme:light}
-:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
-.wrap{max-width:1240px;margin:0 auto;padding-block:clamp(20px,3vw,40px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
-h1,h2,.big{font-family:"Barlow Condensed",Barlow,sans-serif;letter-spacing:-.01em;line-height:1.05;margin:0}
-h1{font-size:clamp(34px,5vw,50px);font-weight:800}
-h2{font-size:26px;font-weight:700}
-.top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:12px 24px;margin-bottom:20px}
-.sub{color:var(--mute);margin:4px 0 0}
-.streak{display:flex;align-items:baseline;gap:10px}
-.streak .big{font-size:56px;font-weight:800}
-.streak span{color:var(--mute);line-height:1.2;max-width:9em}
-.grid{display:grid;gap:20px}
-@media(min-width:900px){.grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
-.panel{background:var(--panel);border-radius:18px;padding:clamp(16px,2.4vw,26px);display:flex;flex-direction:column;gap:16px}
-.row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px}
-.count .big{font-size:40px;font-weight:800}
-.count small{font-size:16px;color:var(--mute);font-family:Barlow,sans-serif;font-weight:500;margin-left:6px}
-.fig{position:relative;height:150px}
-.fig>svg{position:absolute;inset:0;width:100%;height:100%}
-#chart{height:300px}
-.nav{display:flex;align-items:center;gap:6px;font-weight:600}
+/* VOICE everyday, quiet, a phone app you open twice a day
+   IDEA a dark training app: one big action, everything else small and calm
+   PICTURE today's workout name + big check button; small week dots, 12-week grid and weight line below
+   COLOUR near-black ground, dark cards, white ink; push red, pull blue, legs yellow; green for weight
+   TYPE Manrope throughout, heavy for the few big things
+   LAYOUT one phone-width column centred on every screen; big: check button and weight entry */
+:root{color-scheme:dark;--bg:#0b0c0f;--card:#15171c;--card2:#1f222a;--ink:#f2f3f5;--mute:#8a909b;--line:#2a2e37;--push:#ff5c52;--pull:#4f8fff;--legs:#ffc83d;--gain:#3ddc84;--on:#0b0c0f}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html{background:var(--bg)}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 Manrope,system-ui,sans-serif;overflow-x:clip}
+.app{max-width:480px;margin:0 auto;padding-top:calc(env(safe-area-inset-top,0px) + 14px);padding-bottom:calc(env(safe-area-inset-bottom,0px) + 28px);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;gap:12px}
 button,input,select{font:inherit;color:inherit}
-.ib{width:40px;height:40px;border-radius:50%;border:1.5px solid var(--line);background:var(--bg);cursor:pointer;font-size:20px;line-height:1}
-.ib:disabled{opacity:.35;cursor:default}
-.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
-.day{--c:var(--line);border:2px solid var(--line);background:var(--bg);border-radius:12px;padding:8px 2px 10px;display:grid;justify-items:center;gap:2px;cursor:pointer;min-height:96px}
-.day b{font-size:14px;text-transform:capitalize}
-.day .n{font-family:"Barlow Condensed",sans-serif;font-size:24px;font-weight:700;line-height:1}
-.day .t{font-size:13px;color:var(--mute)}
-.day .ck{width:22px;height:22px;border-radius:50%;border:2px solid var(--c);display:grid;place-items:center;font-size:14px;font-weight:700;margin-top:2px}
-.day.done{background:var(--c);border-color:var(--c);color:#fff}
-.day.done .t{color:inherit}
-.day.done .ck{border-color:currentColor}
-.day.legs.done{color:#141518}
-.day.today{border-color:var(--ink)}
-.day.done.today{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--ink)}
-.day:disabled{cursor:default}
-.day.rest{background:transparent;border-style:dashed}
-.day.future{opacity:.55}
-.day:focus-visible,.ib:focus-visible,.btn:focus-visible,.seg button:focus-visible{outline:3px solid var(--pull);outline-offset:2px}
-.today-card{background:var(--bg);border-radius:14px;padding:16px;display:grid;gap:12px}
-.today-card .btn{width:100%}
-.pill{display:inline-block;padding:2px 10px;border-radius:99px;background:var(--c);color:#fff;font-weight:700;font-size:14px}
-.pill.legs{color:#141518}
-.today-card h2{margin:0}
-.heat{display:grid;gap:4px;align-items:center}
-.heat .lb{font-size:13px;color:var(--mute);padding-right:4px;white-space:nowrap}
-.heat .mo{font-size:13px;color:var(--mute);white-space:nowrap;overflow:visible;height:18px}
-.cell{aspect-ratio:1;max-height:30px;border-radius:5px;border:1.5px solid var(--line);background:var(--bg)}
-.cell.done{background:var(--c);border-color:var(--c)}
-.cell.rest{border:0;background:radial-gradient(circle,var(--steel) 0 2.5px,transparent 3px)}
-.cell.fut{border:0;background:transparent}
-.cell.swap{border:1.5px dashed var(--steel)}
-.day.swap .t{color:var(--ink);font-weight:600}
-.linkbtn{background:none;border:0;padding:0;min-height:44px;text-align:left;cursor:pointer;font-weight:600;text-decoration:underline;text-underline-offset:3px;color:var(--ink)}
-.confirm{display:grid;gap:10px;border-top:1px solid var(--line);padding-top:12px}
+button{cursor:pointer}
+.bar{display:flex;justify-content:space-between;align-items:center;padding:2px 2px 4px}
+.bar b{font-size:17px;font-weight:800;letter-spacing:-.01em}
+.chip{background:var(--card);border-radius:99px;padding:5px 11px;font-size:13px;color:var(--mute);white-space:nowrap}
+.chip strong{color:var(--ink);font-weight:800}
+.card{background:var(--card);border-radius:22px;padding:18px}
+.lbl{font-size:13px;color:var(--mute);display:flex;justify-content:space-between;align-items:center;gap:8px}
+.lbl strong{color:var(--ink);font-weight:700}
+.type{font-size:46px;font-weight:800;letter-spacing:-.03em;line-height:1.05;margin:2px 0 16px}
+.go{width:100%;min-height:68px;border:0;border-radius:18px;background:var(--c);color:var(--on);font-size:19px;font-weight:800;letter-spacing:-.01em;transition:transform .12s}
+.go:active{transform:scale(.98)}
+.go.on{background:var(--card2);color:var(--ink);box-shadow:inset 0 0 0 2px var(--c)}
+.hint{font-size:13px;color:var(--mute);margin:10px 0 0;text-align:center}
+.link{background:none;border:0;padding:8px 0;color:var(--mute);font-size:13px;text-decoration:underline;text-underline-offset:3px;width:100%;text-align:center;min-height:36px}
+.confirm{margin-top:12px;background:var(--card2);border-radius:14px;padding:14px;display:grid;gap:10px;font-size:13px}
 .confirm p{margin:0}
-.btns{display:flex;flex-wrap:wrap;gap:8px}
-.btns .btn{width:auto;flex:1 1 9em}
-.cell.now{outline:2px solid var(--ink);outline-offset:1px}
-.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;color:var(--mute)}
-.legend span{display:inline-flex;align-items:center;gap:6px}
-.legend i{width:14px;height:14px;border-radius:4px;display:inline-block;border:1.5px solid var(--line);background:var(--bg)}
-.btn{min-height:48px;border-radius:12px;border:0;padding:0 20px;font-weight:700;cursor:pointer;background:var(--ink);color:var(--bg)}
-.btn.go{background:var(--c);color:#fff;font-size:18px}
-.btn.go.legs{color:#141518}
-.btn.ghost{background:transparent;color:var(--ink);border:2px solid var(--line)}
-.wnow{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px}
-.wnow .big{font-size:56px;font-weight:800}
-.wnow .big small{font-size:24px;margin-left:4px}
-.delta{font-weight:700;color:var(--gain)}
-.delta.neg{color:var(--push)}
-.muted{color:var(--mute)}
-form{display:flex;flex-wrap:wrap;gap:8px;align-items:end}
-label{display:grid;gap:4px;font-size:14px;color:var(--mute);font-weight:600}
-input,select{height:48px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);padding:0 12px;font-size:16px}
-#w{width:7.5em}
-#goal{width:6.5em}
-.seg{display:inline-flex;border:1.5px solid var(--line);border-radius:10px;overflow:hidden}
-.seg button{border:0;background:var(--bg);padding:6px 12px;cursor:pointer;font-weight:600;font-size:14px}
-.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
-.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-@media(min-width:600px) and (max-width:899px),(min-width:1100px){.stats{grid-template-columns:repeat(4,minmax(0,1fr))}}
-.stats div{display:grid}
-.stats span{font-size:14px;color:var(--mute)}
-.stats b{font-family:"Barlow Condensed",sans-serif;font-size:26px;white-space:nowrap}
-details summary{cursor:pointer;font-weight:600}
-.list{list-style:none;margin:8px 0 0;padding:0}
-.list li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:4px 0;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
-.x{border:0;background:none;color:var(--mute);cursor:pointer;font-size:20px;width:40px;height:40px}
-.note{font-size:14px;color:var(--mute);margin:0}
-svg text{font:13px Barlow,sans-serif;fill:var(--mute);paint-order:stroke;stroke:var(--panel);stroke-width:4px}
-svg text.lab{fill:var(--ink);font-weight:700;font-size:15px}
-@media(max-width:480px){.day{min-height:88px}.day .n{font-size:20px}.streak .big,.wnow .big{font-size:46px}}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.sbtn{min-height:44px;border-radius:12px;border:0;background:var(--ink);color:var(--on);font-weight:700}
+.sbtn.ghost{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--line)}
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:12px}
+.d{background:none;border:0;padding:0;display:grid;justify-items:center;gap:4px;font-size:13px;color:var(--mute)}
+.d i{font-style:normal;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-weight:700;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--line)}
+.d.miss i{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--c) 55%,transparent)}
+.d.done i{background:var(--c);color:var(--on);box-shadow:none}
+.d.rest i{box-shadow:none;border:1.5px dashed var(--line);color:var(--mute)}
+.d.swap i{border-color:var(--mute)}
+.d.now i{outline:2px solid var(--ink);outline-offset:2px}
+.d.fut{opacity:.45}
+.d:disabled{cursor:default}
+.nav{display:flex;gap:4px}
+.nav button{width:30px;height:30px;border-radius:50%;border:0;background:var(--card2);color:var(--ink);font-size:15px;line-height:1}
+.nav button:disabled{opacity:.3}
+.wrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:10px}
+.wrow input{height:64px;border-radius:16px;border:0;background:var(--card2);padding:0 16px;font-size:28px;font-weight:800;letter-spacing:-.02em;width:100%}
+.wrow input::placeholder{color:#4a4f59}
+.wrow button{height:64px;border-radius:16px;border:0;background:var(--gain);color:var(--on);font-size:17px;font-weight:800;padding:0 22px}
+.unit{position:relative}
+.unit::after{content:"kg";position:absolute;right:16px;top:50%;transform:translateY(-50%);color:var(--mute);font-weight:700;pointer-events:none}
+.small{font-size:13px;color:var(--mute);margin:8px 0 0}
+.small b{color:var(--ink)}
+.up{color:var(--gain);font-weight:700}
+.down{color:var(--push);font-weight:700}
+#wd{background:var(--card2);border:0;border-radius:10px;height:36px;padding:0 10px;font-size:14px;color-scheme:dark}
+.seg{display:flex;gap:2px;background:var(--card2);border-radius:10px;padding:2px}
+.seg button{border:0;background:none;border-radius:8px;padding:4px 9px;font-size:13px;font-weight:700;color:var(--mute)}
+.seg button[aria-pressed=true]{background:var(--line);color:var(--ink)}
+.fig{position:relative;height:170px;margin-top:10px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font:13px Manrope,sans-serif;fill:var(--mute);paint-order:stroke;stroke:var(--card);stroke-width:4px}
+svg text.lab{fill:var(--ink);font-weight:800}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+.stats div{background:var(--card2);border-radius:12px;padding:8px 10px;display:grid}
+.stats span{font-size:13px;color:var(--mute)}
+.stats b{font-size:15px;font-weight:800;white-space:nowrap}
+.heat{display:grid;gap:3px;align-items:center;margin-top:10px}
+.heat .l{font-size:13px;color:var(--mute);padding-right:4px}
+.heat .m{font-size:13px;color:var(--mute);height:16px;white-space:nowrap}
+.c{aspect-ratio:1;max-height:22px;border-radius:4px;background:var(--card2)}
+.c.done{background:var(--c)}
+.c.rest{background:radial-gradient(circle,#4a4f59 0 2px,transparent 2.5px)}
+.c.swap{background:radial-gradient(circle,var(--mute) 0 2px,transparent 2.5px);box-shadow:inset 0 0 0 1px var(--line)}
+.c.fut{background:transparent}
+.c.now{outline:1.5px solid var(--ink);outline-offset:1px}
+details{background:var(--card);border-radius:16px;padding:0 16px;font-size:13px}
+summary{padding:14px 0;color:var(--mute);font-weight:700;cursor:pointer;list-style:none;display:flex;justify-content:space-between}
+summary::after{content:"+";font-size:16px}
+details[open] summary::after{content:"−"}
+details>div{padding-bottom:14px;display:grid;gap:10px}
+details label{display:flex;justify-content:space-between;align-items:center;gap:10px;color:var(--mute)}
+details select,details input{height:40px;border-radius:10px;border:0;background:var(--card2);padding:0 10px;font-size:16px;color-scheme:dark}
+#goal{width:6em;text-align:right}
+.list{list-style:none;margin:0;padding:0}
+.list li{display:flex;justify-content:space-between;align-items:center;padding:2px 0;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+.x{border:0;background:none;color:var(--mute);font-size:18px;width:36px;height:36px}
+#sync{text-align:center;font-size:13px;color:#5d636e;margin:4px 0 0}
+#wMsg{min-height:0}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--pull);outline-offset:2px}
+@media(max-width:360px){.d i{width:32px;height:32px}.type{font-size:40px}}
+@media(prefers-reduced-motion:reduce){.go{transition:none}}
 </style>
 
-<div class="wrap">
-  <header class="top">
-    <div>
-      <h1>PPL logboek</h1>
-      <p class="sub">Push, pull, legs, push, pull, legs, rust.</p>
-    </div>
-    <div class="streak"><div class="big" id="streak">0</div><span>trainingen op rij afgevinkt</span></div>
-  </header>
+<main class="app">
+  <div class="bar"><b>PPL</b><span class="chip"><strong id="streak">0</strong> op rij</span></div>
 
-  <div class="grid">
-    <section class="panel" aria-label="Trainingen">
-      <div class="row">
-        <div class="count"><span class="big" id="cnt">0/6</span><small id="cntTxt">deze week</small></div>
-        <div class="nav"><button class="ib" id="prev" aria-label="Vorige week">‹</button><span id="wkLabel">Deze week</span><button class="ib" id="next" aria-label="Volgende week">›</button></div>
-      </div>
-      <div class="fig" id="bar" role="img" aria-label="Halter met een gewichtschijf per afgeronde training"></div>
-      <div class="days" id="days"></div>
-      <div class="today-card" id="today"></div>
-      <div class="row"><h2>Laatste 12 weken</h2><span class="muted" id="pct"></span></div>
-      <div class="heat" id="heat" role="img" aria-label="Overzicht van je trainingen per dag, laatste 12 weken"></div>
-      <div class="legend"><span><i style="background:var(--push);border-color:var(--push)"></i>Push</span><span><i style="background:var(--pull);border-color:var(--pull)"></i>Pull</span><span><i style="background:var(--legs);border-color:var(--legs)"></i>Legs</span><span><i></i>Gemist</span><span><i style="border:0;background:radial-gradient(circle,var(--steel) 0 2.5px,transparent 3px)"></i>Rust</span><span><i style="border:1.5px dashed var(--steel);background:radial-gradient(circle,var(--steel) 0 2.5px,transparent 3px)"></i>Geruild</span></div>
-      <div class="stats" id="cstats"></div>
-      <details>
-        <summary>Instellingen</summary>
-        <p class="note" style="margin-top:8px">Welke dag is je rustdag? Je schema is push, pull, legs, push, pull, legs, rust. Ruil je een dag met je rustdag, dan schuift het schema mee. Kies je hier een nieuwe vaste rustdag, dan vervallen je geruilde dagen.</p>
-        <label style="margin-top:8px">Rustdag <select id="rest"></select></label>
-      </details>
-    </section>
+  <section class="card" id="today" aria-live="polite"></section>
 
-    <section class="panel" aria-label="Gewicht">
-      <div class="row">
-        <h2>Gewicht</h2>
-        <div class="seg" id="range"></div>
-      </div>
-      <div class="wnow"><div class="big" id="wNow">–</div><div><div class="delta" id="wDelta"></div><div class="muted" id="wGoalTxt"></div></div></div>
-      <form id="wf">
-        <label>Datum <input type="date" id="wd"></label>
-        <label>Gewicht (kg) <input id="w" inputmode="decimal" autocomplete="off" placeholder="bv. 72,4"></label>
-        <button class="btn" type="submit">Opslaan</button>
-      </form>
-      <p class="note" id="wMsg" hidden></p>
-      <div class="fig" id="chart" role="img" aria-label="Grafiek van je gewicht"></div>
-      <div class="stats" id="stats"></div>
-      <p class="note">Gezond aankomen gaat met ongeveer 0,25 tot 0,5 kg per week. De dikke lijn is je 7-daags gemiddelde; dagwaarden schommelen door vocht en eten.</p>
-      <div class="row">
-        <label>Doelgewicht (kg) <input id="goal" inputmode="decimal" autocomplete="off" placeholder="bv. 78"></label>
-        <details style="flex:1 1 14em"><summary>Alle metingen</summary><ul class="list" id="list"></ul></details>
-      </div>
-      <p class="note" id="sync"></p>
-    </section>
-  </div>
-</div>
+  <section class="card">
+    <div class="lbl"><span><span id="wkLabel">Deze week</span> · <strong id="cnt">0/6</strong></span><span class="nav"><button id="prev" aria-label="Vorige week">‹</button><button id="next" aria-label="Volgende week">›</button></span></div>
+    <div class="week" id="days"></div>
+  </section>
+
+  <section class="card">
+    <div class="lbl"><span>Gewicht</span><input type="date" id="wd" aria-label="Datum"></div>
+    <form class="wrow" id="wf">
+      <span class="unit"><input id="w" inputmode="decimal" autocomplete="off" placeholder="0,0" aria-label="Gewicht in kg"></span>
+      <button type="submit" id="wBtn">Opslaan</button>
+    </form>
+    <p class="small" id="wMsg" hidden></p>
+    <p class="small" id="wInfo"></p>
+    <div class="lbl" style="margin-top:14px"><span>7-daags gemiddelde</span><div class="seg" id="range"></div></div>
+    <div class="fig" id="chart" role="img" aria-label="Grafiek van je gewicht"></div>
+    <div class="stats" id="stats"></div>
+  </section>
+
+  <section class="card">
+    <div class="lbl"><span>Laatste 12 weken</span><strong id="pct"></strong></div>
+    <div class="heat" id="heat" role="img" aria-label="Trainingen per dag, laatste 12 weken. Leeg vakje is gemist, stip is rust."></div>
+    <div class="stats" id="cstats"></div>
+  </section>
+
+  <details><summary>Metingen</summary><div><ul class="list" id="list"></ul></div></details>
+  <details><summary>Instellingen</summary><div>
+    <label>Doelgewicht (kg) <input id="goal" inputmode="decimal" autocomplete="off" placeholder="–"></label>
+    <label>Vaste rustdag <select id="rest"></select></label>
+    <p style="margin:0;color:var(--mute)">Schema: push, pull, legs, push, pull, legs, rust. Een nieuwe vaste rustdag kiezen wist je geruilde dagen. Gezond aankomen: ongeveer 0,25 tot 0,5 kg per week.</p>
+  </div></details>
+  <p id="sync"></p>
+</main>
 
 <script>
 {
@@ -168,7 +142,7 @@ const ORDER=['push','pull','legs'];
 const WD=['ma','di','wo','do','vr','za','zo'];
 const WDL=['maandag','dinsdag','woensdag','donderdag','vrijdag','zaterdag','zondag'];
 const MON=['jan','feb','mrt','apr','mei','jun','jul','aug','sep','okt','nov','dec'];
-const RANGES=[[30,'30 d'],[90,'3 mnd'],[365,'1 jaar'],[0,'Alles']];
+const RANGES=[[30,'1M'],[90,'3M'],[365,'1J'],[0,'Alles']];
 const LS='ppl-logboek-v1';
 const $=id=>document.getElementById(id);
 
@@ -245,7 +219,7 @@ async function persist(){
 }
 function setSync(m){
   mode=m;
-  $('sync').textContent={local:'Je gegevens worden in deze browser bewaard.',loading:'Je gegevens laden…',slow:'Je opgeslagen gegevens zijn nog niet bereikbaar; wat je nu ziet kan verouderd zijn.',cloud:'Opgeslagen in je account, alleen zichtbaar voor jou.',err:'Opslaan in je account lukte niet. Je invoer staat nog in deze browser.'}[m]||'';
+  $('sync').textContent={local:'Opgeslagen in deze browser',loading:'Laden…',slow:'Gegevens nog niet bereikbaar, mogelijk verouderd',cloud:'Opgeslagen in je account',err:'Opslaan mislukt, staat nog in deze browser'}[m]||'';
 }
 
 function streak(){
@@ -256,87 +230,7 @@ function streak(){
 }
 function weekDays(){const mon=addDays(today(),-wd(today())+weekOff*7);return[...Array(7)].map((_,i)=>addDays(mon,i))}
 
-function renderWeek(){
-  const t=today(),days=weekDays();
-  const tr=days.filter(d=>typeOf(d)!=='rest'),n=tr.filter(done).length;
-  $('cnt').textContent=n+'/'+tr.length;
-  $('cntTxt').textContent=tr.length&&n>=tr.length?'week compleet':weekOff===0?'deze week':'die week';
-  $('wkLabel').textContent=weekOff===0?'Deze week':weekOff===-1?'Vorige week':'Week van '+dShort(days[0]);
-  $('next').disabled=weekOff>=0;
-  $('days').innerHTML=days.map((d,i)=>{
-    const ty=typeOf(d),k=key(d),fut=d>t,isT=+d===+t,dn=done(d);
-    if(ty==='rest'){const sw=isSwap(d);return`<button class="day rest${sw?' swap':''}${isT?' today':''}" disabled><b>${WD[i]}</b><span class="n">${d.getDate()}</span><span class="t">${sw?'Geruild':'Rust'}</span></button>`}
-    const T=TYPES[ty];
-    return`<button class="day ${ty}${dn?' done':''}${isT?' today':''}${fut?' future':''}" style="--c:${T.c}" data-k="${k}" ${fut?'disabled':''} aria-pressed="${dn}" aria-label="${WDL[i]} ${dShort(d)}, ${T.n}${dn?', gedaan':''}"><b>${WD[i]}</b><span class="n">${d.getDate()}</span><span class="t">${T.n}</span><span class="ck">${dn?'✓':''}</span></button>`;
-  }).join('');
-  drawBar();
-}
-function drawBar(){
-  const s=$('bar'),W=s.clientWidth,H=s.clientHeight;if(!W)return;
-  const plates=weekDays().filter(d=>typeOf(d)!=='rest').map(d=>({ty:typeOf(d),dn:done(d)}));
-  const floor=H-4,ph=Math.min(H-12,W*0.3),cy=floor-ph/2,pw=Math.max(14,Math.min(30,W*0.045)),g=3;
-  const cl=W*0.33,cr=W*0.67;
-  let o=`<line x1="${W*0.03}" y1="${floor+1}" x2="${W*0.97}" y2="${floor+1}" stroke="var(--line)" stroke-width="2"/>`;
-  o+=`<rect x="${cl}" y="${cy-3}" width="${cr-cl}" height="6" rx="3" fill="var(--steel)"/>`;
-  for(let x=W*0.43;x<W*0.57;x+=5)o+=`<line x1="${x}" y1="${cy-3}" x2="${x+3}" y2="${cy+3}" stroke="var(--bg)" stroke-opacity=".35"/>`;
-  o+=`<rect x="${W*0.04}" y="${cy-6}" width="${cl-W*0.04}" height="12" rx="4" fill="var(--steel)"/><rect x="${cr}" y="${cy-6}" width="${W*0.96-cr}" height="12" rx="4" fill="var(--steel)"/>`;
-  o+=`<rect x="${cl-8}" y="${cy-17}" width="10" height="34" rx="3" fill="var(--ink)"/><rect x="${cr-2}" y="${cy-17}" width="10" height="34" rx="3" fill="var(--ink)"/>`;
-  plates.forEach((p,i)=>{
-    const half=Math.ceil(plates.length/2),side=i<half?-1:1,j=i<half?i:i-half;
-    const x=side<0?cl-8-(j+1)*(pw+g):cr+8+g+j*(pw+g);
-    const y=floor-ph,c=TYPES[p.ty].c;
-    if(p.dn)o+=`<rect x="${x}" y="${y}" width="${pw}" height="${ph}" rx="5" fill="${c}"/><rect x="${x+pw*0.18}" y="${y+6}" width="${pw*0.16}" height="${ph-12}" rx="2" fill="#fff" fill-opacity=".28"/><rect x="${x}" y="${cy-ph*0.12}" width="${pw}" height="${ph*0.24}" fill="#000" fill-opacity=".14"/>`;
-    else o+=`<rect x="${x+1}" y="${y+1}" width="${pw-2}" height="${ph-2}" rx="5" fill="none" stroke="${c}" stroke-opacity=".55" stroke-width="1.5" stroke-dasharray="4 4"/>`;
-  });
-  s.innerHTML=`<svg viewBox="0 0 ${W} ${H}" aria-hidden="true">${o}</svg>`;
-}
-function renderToday(){
-  const t=today(),y=addDays(t,-1),ty=typeOf(t),el=$('today');
-  const nr=d=>{const r=nextRest(d);return r?WDL[wd(r)]+' '+dShort(r):''};
-  let h='';
-  if(ty==='rest'){
-    const sw=isSwap(t);
-    h=`<h2>Vandaag rust${sw?' (geruild)':''}</h2><p style="margin:0" class="muted">Morgen weer: ${TYPES[typeOf(addDays(t,1))].n}. Dat is de eerste van je 6 trainingsdagen, daarna rust je op ${nr(t)}.</p>`;
-    if(sw)h+=`<button class="linkbtn" data-undo="${key(t)}">Toch niet ruilen</button>`;
-  }else{
-    const T=TYPES[ty],dn=done(t);
-    h=`<h2>Vandaag: ${T.n}</h2><button class="btn ${dn?'ghost':'go '+ty}" style="--c:${T.c}" id="tDone">${dn?'✓ Geweest. Ongedaan maken':'Ik ben geweest'}</button>`;
-    if(isSwap(y))h+=`<p class="note">Gisteren geruild voor je rustdag. <button class="linkbtn" data-undo="${key(y)}">Terugdraaien</button></p>`;
-    else if(!dn){
-      const ct=canSwap(t),cy=canSwap(y);
-      if(ask){
-        const d=parse(ask),isT=+d===+t,after=TYPES[typeOf(d)].n;
-        const tmp=[...state.swaps,ask].sort(),keep=state.swaps;state.swaps=tmp;rebuild();const next=nr(d);state.swaps=keep;rebuild();
-        h+=`<div class="confirm"><p><strong>${isT?'Vandaag':'Gisteren'} wordt je rustdag.</strong> ${isT?'Morgen':'Vandaag'} ga je verder met ${after}. Je volgende rustdag is dan ${next}.</p><p class="note">Ruilen kan 1 keer per 7 dagen.</p><div class="btns"><button class="btn" data-swap="${ask}">Ja, ruilen</button><button class="btn ghost" data-cancel>Annuleren</button></div></div>`;
-      }else if(ct.ok)h+=`<button class="linkbtn" data-ask="${key(t)}">Kan vandaag echt niet? Ruil met je rustdag</button>`;
-      else if(ct.from)h+=`<p class="note">Ruilen kan weer vanaf ${WDL[wd(ct.from)]} ${dShort(ct.from)}.</p>`;
-      if(!ask&&cy.ok&&!done(y))h+=`<button class="linkbtn" data-ask="${key(y)}">Gisteren niet gekund? Ruil gisteren met je rustdag</button>`;
-    }
-  }
-  el.innerHTML=h;
-  if($('tDone'))$('tDone').onclick=()=>setEntry(key(t),{d:!done(t)});
-}
 function firstDay(){const ks=Object.keys(state.log).filter(k=>state.log[k].d).sort();return ks.length?parse(ks[0]):null}
-function renderHeat(){
-  const N=12,t=today(),mon0=addDays(t,-wd(t)-(N-1)*7),st=firstDay()||t;
-  const weeks=[...Array(N)].map((_,c)=>addDays(mon0,c*7));
-  let h='<span></span>'+weeks.map((m,c)=>{const sh=c===0||m.getMonth()!==weeks[c-1].getMonth();return`<span class="mo">${sh?MON[m.getMonth()]:''}</span>`}).join('');
-  for(let r=0;r<7;r++){
-    h+=`<span class="lb">${WD[r]}</span>`;
-    h+=weeks.map(m=>{const d=addDays(m,r),ty=typeOf(d),now=+d===+t?' now':'';
-      if(d>t||(d<st&&!done(d)))return`<span class="cell fut"></span>`;
-      if(ty==='rest')return`<span class="cell rest${isSwap(d)?' swap':''}${now}"></span>`;
-      return done(d)?`<span class="cell done${now}" style="--c:${TYPES[ty].c}"></span>`:`<span class="cell${now}"></span>`}).join('');
-  }
-  const hm=$('heat');hm.style.gridTemplateColumns=`auto repeat(${N},minmax(0,1fr))`;hm.innerHTML=h;
-  const tally=days=>{let n=0,g=0;for(const d of days){if(d>t||d<st||typeOf(d)==='rest')continue;if(+d===+t&&!done(d))continue;n++;if(done(d))g++}return[g,n]};
-  const last28=[...Array(28)].map((_,i)=>addDays(t,-i));
-  const[g4,n4]=tally(last28);
-  $('pct').textContent=n4?`${Math.round(g4/n4*100)}% de laatste 4 weken`:'';
-  const full=weeks.filter(m=>{const tr=[...Array(7)].map((_,i)=>addDays(m,i)).filter(d=>typeOf(d)!=='rest');return tr.length&&tr.every(done)}).length;
-  const[gA,nA]=tally([...Array(N*7)].map((_,i)=>addDays(mon0,i)));
-  $('cstats').innerHTML=[['Geweest',`${gA} van ${nA}`],['Volle weken',`${full} van ${N}`],['Totaal',Object.values(state.log).filter(e=>e.d).length],['Beste reeks',best()]].map(s=>`<div><span>${s[0]}</span><b>${s[1]}</b></div>`).join('');
-}
 function best(){
   const ks=Object.keys(state.log).filter(k=>state.log[k].d).sort();if(!ks.length)return 0;
   let d=parse(ks[0]),end=today(),b=0,c=0;
@@ -353,21 +247,82 @@ function rate(E){
   let nu=0,de=0;xs.forEach((x,i)=>{nu+=(x-mx)*(P[i].w-my);de+=(x-mx)**2});
   return de?nu/de*7:null;
 }
+
+function renderWeek(){
+  const t=today(),days=weekDays();
+  const tr=days.filter(d=>typeOf(d)!=='rest'),n=tr.filter(done).length;
+  $('cnt').textContent=n+'/'+tr.length;
+  $('wkLabel').textContent=weekOff===0?'Deze week':weekOff===-1?'Vorige week':'Week '+dShort(days[0]);
+  $('next').disabled=weekOff>=0;
+  $('days').innerHTML=days.map((d,i)=>{
+    const ty=typeOf(d),k=key(d),fut=d>t,now=+d===+t?' now':'',dn=done(d);
+    if(ty==='rest'){const sw=isSwap(d);return`<button class="d rest${sw?' swap':''}${now}" disabled aria-label="${WDL[i]} ${sw?'geruild, rust':'rust'}"><span>${WD[i]}</span><i>${d.getDate()}</i></button>`}
+    const T=TYPES[ty];
+    return`<button class="d ${dn?'done':fut?'fut':'miss'}${now}" style="--c:${T.c}" data-k="${k}" ${fut?'disabled':''} aria-pressed="${dn}" aria-label="${WDL[i]} ${dShort(d)}, ${T.n}${dn?', gedaan':''}"><span>${WD[i]}</span><i>${dn?'✓':d.getDate()}</i></button>`;
+  }).join('');
+}
+function renderToday(){
+  const t=today(),y=addDays(t,-1),ty=typeOf(t),el=$('today');
+  const nr=d=>{const r=nextRest(d);return r?WDL[wd(r)]+' '+dShort(r):''};
+  const day=WDL[wd(t)]+' '+dShort(t);
+  let h='';
+  if(ty==='rest'){
+    const sw=isSwap(t);
+    h=`<div class="lbl"><span>Vandaag, ${day}</span></div><div class="type" style="color:var(--mute);margin-bottom:6px">Rust</div><p class="small" style="margin:0">${sw?'Geruild. ':''}Morgen ${TYPES[typeOf(addDays(t,1))].n}, de eerste van 6 trainingsdagen. Volgende rustdag ${nr(t)}.</p>`;
+    if(sw)h+=`<button class="link" data-undo="${key(t)}">Toch niet ruilen</button>`;
+  }else{
+    const T=TYPES[ty],dn=done(t);
+    h=`<div class="lbl"><span>Vandaag, ${day}</span></div><div class="type" style="color:${T.c}">${T.n}</div><button class="go${dn?' on':''}" style="--c:${T.c}" id="tDone" aria-pressed="${dn}">${dn?'✓ Geweest':'Ik ben geweest'}</button>`;
+    if(dn)h+=`<p class="hint">Tik nog een keer om het ongedaan te maken</p>`;
+    if(isSwap(y))h+=`<button class="link" data-undo="${key(y)}">Gisteren geruild voor rust. Terugdraaien</button>`;
+    else if(!dn){
+      const ct=canSwap(t),cy=canSwap(y);
+      if(ask){
+        const d=parse(ask),isT=+d===+t,after=TYPES[typeOf(d)].n;
+        const keep=state.swaps;state.swaps=[...keep,ask].sort();rebuild();const next=nr(d);state.swaps=keep;rebuild();
+        h+=`<div class="confirm"><p><b>${isT?'Vandaag':'Gisteren'} wordt je rustdag.</b> ${isT?'Morgen':'Vandaag'} ga je verder met ${after}, volgende rustdag ${next}. Kan 1 keer per 7 dagen.</p><div class="row2"><button class="sbtn ghost" data-cancel>Annuleren</button><button class="sbtn" data-swap="${ask}">Ruilen</button></div></div>`;
+      }else if(ct.ok)h+=`<button class="link" data-ask="${key(t)}">Kan vandaag niet? Ruil met je rustdag</button>`;
+      else if(ct.from)h+=`<p class="hint">Ruilen kan weer vanaf ${WDL[wd(ct.from)]} ${dShort(ct.from)}</p>`;
+      if(!ask&&cy.ok&&!done(y))h+=`<button class="link" data-ask="${key(y)}">Gisteren niet gekund? Ruil gisteren met rust</button>`;
+    }
+  }
+  el.innerHTML=h;
+  if($('tDone'))$('tDone').onclick=()=>setEntry(key(t),{d:!done(t)});
+}
+function renderHeat(){
+  const N=12,t=today(),mon0=addDays(t,-wd(t)-(N-1)*7),st=firstDay()||t;
+  const weeks=[...Array(N)].map((_,c)=>addDays(mon0,c*7));
+  let h='<span></span>'+weeks.map((m,c)=>`<span class="m">${c===0||m.getMonth()!==weeks[c-1].getMonth()?MON[m.getMonth()]:''}</span>`).join('');
+  for(let r=0;r<7;r++){
+    h+=`<span class="l">${r%2?'':WD[r]}</span>`;
+    h+=weeks.map(m=>{const d=addDays(m,r),ty=typeOf(d),now=+d===+t?' now':'';
+      if(d>t||(d<st&&!done(d)))return`<span class="c fut"></span>`;
+      if(ty==='rest')return`<span class="c rest${isSwap(d)?' swap':''}${now}"></span>`;
+      return done(d)?`<span class="c done${now}" style="--c:${TYPES[ty].c}"></span>`:`<span class="c${now}"></span>`}).join('');
+  }
+  const hm=$('heat');hm.style.gridTemplateColumns=`auto repeat(${N},minmax(0,1fr))`;hm.innerHTML=h;
+  const tally=days=>{let n=0,g=0;for(const d of days){if(d>t||d<st||typeOf(d)==='rest')continue;if(+d===+t&&!done(d))continue;n++;if(done(d))g++}return[g,n]};
+  const[g4,n4]=tally([...Array(28)].map((_,i)=>addDays(t,-i)));
+  $('pct').textContent=n4?Math.round(g4/n4*100)+'% (4 wkn)':'';
+  const full=weeks.filter(m=>{const tr=[...Array(7)].map((_,i)=>addDays(m,i)).filter(d=>typeOf(d)!=='rest');return tr.length&&tr.every(done)}).length;
+  const[gA,nA]=tally([...Array(N*7)].map((_,i)=>addDays(mon0,i)));
+  $('cstats').innerHTML=[['Geweest',`${gA}/${nA}`],['Volle weken',`${full}/${N}`],['Beste reeks',best()]].map(s=>`<div><span>${s[0]}</span><b>${s[1]}</b></div>`).join('');
+}
 function renderWeight(){
-  const E=entries(),last=E[E.length-1],first=E[0];
-  $('wNow').innerHTML=last?`${fmt(last.w)}<small>kg</small>`:'–';
-  const dl=$('wDelta');
-  if(E.length>1){const d=last.w-first.w;dl.textContent=signed(d)+' kg sinds '+dShort(first.d);dl.className='delta'+(d<0?' neg':'')}
-  else dl.textContent=last?'Eerste meting: '+dShort(last.d):'Nog geen metingen';
-  $('wGoalTxt').textContent=state.goal&&last?(last.w>=state.goal?'Doel van '+fmt(state.goal)+' kg gehaald':'Nog '+fmt(state.goal-last.w)+' kg tot je doel van '+fmt(state.goal)+' kg'):'';
+  const E=entries(),last=E[E.length-1],first=E[0],k=$('wd').value,isT=k===key(today());
+  const cur=state.log[k]?.w;
+  $('wBtn').textContent=cur!=null?'Bijwerken':'Opslaan';
+  let info='';
+  if(last){
+    if(E.length>1){const d=last.w-first.w;info=`<b>${fmt(last.w)} kg</b> · <span class="${d<0?'down':'up'}">${signed(d)} kg</span> sinds ${dShort(first.d)}`}
+    else info=`<b>${fmt(last.w)} kg</b> op ${dShort(last.d)}`;
+    if(state.goal)info+=last.w>=state.goal?` · doel ${fmt(state.goal)} gehaald`:` · nog ${fmt(state.goal-last.w)} kg tot ${fmt(state.goal)}`;
+  }else info='Vul elke ochtend je gewicht in.';
+  $('wInfo').innerHTML=info;
+  if(!isT)$('wInfo').innerHTML=`Je vult in voor <b>${WDL[wd(parse(k))]} ${dShort(parse(k))}</b>.`;
   const r=rate(E);
-  $('stats').innerHTML=[
-    ['Start',first?fmt(first.w)+' kg':'–'],
-    ['Laagste',E.length?fmt(Math.min(...E.map(e=>e.w)))+' kg':'–'],
-    ['Hoogste',E.length?fmt(Math.max(...E.map(e=>e.w)))+' kg':'–'],
-    ['Tempo (4 wkn)',r==null?'–':signed(r)+' kg/wk']
-  ].map(s=>`<div><span>${s[0]}</span><b>${s[1]}</b></div>`).join('');
-  $('list').innerHTML=E.length?E.slice().reverse().map(e=>`<li><span>${WD[wd(e.d)]} ${dShort(e.d)} ${e.d.getFullYear()}</span><span>${fmt(e.w)} kg <button class="x" data-del="${e.k}" aria-label="Verwijder meting ${dShort(e.d)}">×</button></span></li>`).join(''):'<li class="muted">Nog geen metingen</li>';
+  $('stats').innerHTML=[['Start',first?fmt(first.w):'–'],['Tempo',r==null?'–':signed(r)+'/wk'],['Doel',state.goal?fmt(state.goal):'–']].map(s=>`<div><span>${s[0]}</span><b>${s[1]}</b></div>`).join('');
+  $('list').innerHTML=E.length?E.slice().reverse().map(e=>`<li><span>${WD[wd(e.d)]} ${dShort(e.d)} ${e.d.getFullYear()}</span><span>${fmt(e.w)} kg <button class="x" data-del="${e.k}" aria-label="Verwijder meting ${dShort(e.d)}">×</button></span></li>`).join(''):'<li>Nog geen metingen</li>';
   $('range').innerHTML=RANGES.map(x=>`<button data-r="${x[0]}" aria-pressed="${x[0]===range}">${x[1]}</button>`).join('');
   if(document.activeElement!==$('goal'))$('goal').value=state.goal?fmt(state.goal):'';
   drawChart();
@@ -377,32 +332,32 @@ function drawChart(){
   const all=withAvg(entries());
   const cut=range?addDays(today(),-range+1):null;
   const P=cut?all.filter(e=>e.d>=cut):all;
-  if(!P.length){s.innerHTML=`<svg viewBox="0 0 ${W} ${H}"><rect x="1" y="1" width="${W-2}" height="${H-2}" rx="14" fill="none" stroke="var(--line)" stroke-dasharray="6 6"/><text x="${W/2}" y="${H/2-8}" text-anchor="middle" class="lab">Nog geen gewicht in deze periode</text><text x="${W/2}" y="${H/2+16}" text-anchor="middle">Vul hierboven je gewicht in; elke dag één meting.</text></svg>`;return}
-  const m={l:40,r:W<520?62:76,t:20,b:30};
+  if(!P.length){s.innerHTML=`<svg viewBox="0 0 ${W} ${H}"><text x="${W/2}" y="${H/2}" text-anchor="middle">Nog geen metingen in deze periode</text></svg>`;return}
+  const m={l:28,r:44,t:12,b:22};
   let x0=+P[0].d,x1=+P[P.length-1].d;
   if(x1-x0<6*864e5){const mid=(x0+x1)/2;x0=mid-3*864e5;x1=mid+3*864e5}
   const vals=P.flatMap(e=>[e.w,e.a]);
   const showGoal=state.goal&&Math.abs(state.goal-vals[vals.length-1])<15;
   if(showGoal)vals.push(state.goal);
   let lo=Math.floor(Math.min(...vals)-0.5),hi=Math.ceil(Math.max(...vals)+0.5);
-  const span=hi-lo,step=span<=6?1:span<=12?2:5;
+  const span=hi-lo,step=span<=4?1:span<=10?2:5;
   lo=Math.floor(lo/step)*step;hi=Math.ceil(hi/step)*step;
   const X=t=>m.l+(t-x0)/(x1-x0)*(W-m.l-m.r),Y=v=>m.t+(hi-v)/(hi-lo)*(H-m.t-m.b);
   let o='';
-  for(let v=lo;v<=hi;v+=step)o+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${m.l-8}" y="${Y(v)+4}" text-anchor="end">${v}</text>`;
-  const nt=W<520?3:5;
-  for(let i=0;i<nt;i++){const t=x0+(x1-x0)*i/(nt-1),d=new Date(t);o+=`<text x="${X(t)}" y="${H-8}" text-anchor="${i===0?'start':i===nt-1?'end':'middle'}">${dShort(d)}</text>`}
-  if(showGoal){const gy=Y(state.goal);o+=`<line x1="${m.l}" x2="${W-m.r}" y1="${gy}" y2="${gy}" stroke="var(--ink)" stroke-opacity=".6" stroke-width="1.5" stroke-dasharray="6 5"/>`}
+  for(let v=lo;v<=hi;v+=step)o+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)" stroke-dasharray="2 4"/><text x="0" y="${Y(v)+4}">${v}</text>`;
+  [0,1].forEach(i=>{const t=i?x1:x0;o+=`<text x="${X(t)}" y="${H-4}" text-anchor="${i?'end':'start'}">${dShort(new Date(t))}</text>`});
+  if(showGoal){const gy=Y(state.goal);o+=`<line x1="${m.l}" x2="${W-m.r}" y1="${gy}" y2="${gy}" stroke="var(--ink)" stroke-opacity=".5" stroke-dasharray="5 5"/>`}
   const pts=P.map(e=>[X(+e.d),Y(e.a)]);
   const line=pts.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join('');
-  if(pts.length>1)o+=`<path d="${line}L${pts[pts.length-1][0]} ${H-m.b}L${pts[0][0]} ${H-m.b}Z" fill="var(--gain)" fill-opacity=".13"/><path d="${line}" fill="none" stroke="var(--gain)" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>`;
-  o+=P.map(e=>`<circle cx="${X(+e.d)}" cy="${Y(e.w)}" r="3" fill="var(--panel)" stroke="var(--gain)" stroke-width="1.5"/>`).join('');
+  o+=`<defs><linearGradient id="gf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--gain)" stop-opacity=".28"/><stop offset="1" stop-color="var(--gain)" stop-opacity="0"/></linearGradient></defs>`;
+  if(pts.length>1)o+=`<path d="${line}L${pts[pts.length-1][0]} ${H-m.b}L${pts[0][0]} ${H-m.b}Z" fill="url(#gf)"/><path d="${line}" fill="none" stroke="var(--gain)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>`;
+  o+=P.map(e=>`<circle cx="${X(+e.d)}" cy="${Y(e.w)}" r="1.8" fill="var(--gain)" fill-opacity=".55"/>`).join('');
   const L=P[P.length-1],ly=Y(L.a);
-  o+=`<circle cx="${X(+L.d)}" cy="${ly}" r="5.5" fill="var(--gain)"/><text class="lab" x="${W-m.r+8}" y="${ly+5}">${fmt(L.a)}</text>`;
-  if(showGoal){let gy=Y(state.goal)+4;if(Math.abs(gy-ly-5)<18)gy=ly+5+(gy<ly+5?-18:18);o+=`<text x="${W-m.r+8}" y="${gy}">doel ${fmt(state.goal,state.goal%1?1:0)}</text>`}
+  o+=`<circle cx="${X(+L.d)}" cy="${ly}" r="5" fill="var(--gain)" stroke="var(--card)" stroke-width="2"/><text class="lab" x="${W-m.r+7}" y="${ly+4}">${fmt(L.a)}</text>`;
+  if(showGoal){let gy=Y(state.goal)+4;if(Math.abs(gy-ly-4)<16)gy=ly+4+(gy<ly+4?-16:16);o+=`<text x="${W-m.r+7}" y="${gy}">doel</text>`}
   s.innerHTML=`<svg viewBox="0 0 ${W} ${H}" aria-hidden="true">${o}</svg>`;
 }
-function render(){rebuild();$('streak').textContent=streak();renderWeek();renderToday();renderHeat();renderWeight()}
+function render(){rebuild();$('streak').textContent=streak();renderToday();renderWeek();renderHeat();renderWeight()}
 
 $('rest').innerHTML=WDL.map((n,i)=>`<option value="${i}">${n}</option>`).join('');
 $('rest').value=state.rest;
@@ -410,23 +365,22 @@ $('rest').onchange=e=>{state.rest=+e.target.value;state.swaps=[];ask=null;persis
 $('prev').onclick=()=>{weekOff--;renderWeek()};
 $('next').onclick=()=>{if(weekOff<0){weekOff++;renderWeek()}};
 $('today').addEventListener('click',e=>{const b=e.target.closest('[data-ask],[data-swap],[data-cancel],[data-undo]');if(!b)return;if(b.dataset.ask){ask=b.dataset.ask;renderToday()}else if(b.dataset.swap)doSwap(b.dataset.swap);else if(b.dataset.undo)undoSwap(b.dataset.undo);else{ask=null;renderToday()}});
-$('days').onclick=e=>{const b=e.target.closest('.day[data-k]');if(b&&!b.disabled)setEntry(b.dataset.k,{d:!state.log[b.dataset.k]?.d})};
+$('days').onclick=e=>{const b=e.target.closest('.d[data-k]');if(b&&!b.disabled)setEntry(b.dataset.k,{d:!state.log[b.dataset.k]?.d})};
 $('range').onclick=e=>{const b=e.target.closest('[data-r]');if(!b)return;range=+b.dataset.r;try{localStorage.setItem(LS+'-range',range)}catch(er){}renderWeight()};
 $('list').onclick=e=>{const b=e.target.closest('[data-del]');if(b)setEntry(b.dataset.del,{w:null})};
 $('wd').value=key(today());$('wd').max=key(today());
 const fillW=()=>{const e=state.log[$('wd').value];$('w').value=e?.w!=null?fmt(e.w):''};
-$('wd').onchange=fillW;
+$('wd').onchange=()=>{fillW();renderWeight()};
 $('wf').onsubmit=e=>{
   e.preventDefault();
   const k=$('wd').value,v=num($('w').value),msg=$('wMsg');
   msg.hidden=false;
   if(!/^\d{4}-\d\d-\d\d$/.test(k)||parse(k)>today()){msg.textContent='Kies een datum van vandaag of eerder.';return}
-  if(!(v>20&&v<400)){msg.textContent='Vul een gewicht in kilo in, bijvoorbeeld 72,4.';return}
-  setEntry(k,{w:Math.round(v*10)/10});
-  msg.textContent='Opgeslagen: '+fmt(Math.round(v*10)/10)+' kg op '+dShort(parse(k))+'.';
+  if(!(v>20&&v<400)){msg.textContent='Vul je gewicht in kilo in, bijvoorbeeld 72,4.';return}
+  msg.hidden=true;$('w').blur();
+  setEntry(k,{w:Math.round(v*10)/10});fillW();
 };
 $('goal').onchange=e=>{const v=num(e.target.value);state.goal=v>20&&v<400?Math.round(v*10)/10:null;persist();render()};
-const roBar=new ResizeObserver(drawBar);roBar.observe($('bar'));
 const roChart=new ResizeObserver(drawChart);roChart.observe($('chart'));
 setSync('local');render();fillW();
 
