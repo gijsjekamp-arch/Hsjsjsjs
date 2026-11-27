@@ -331,7 +331,7 @@ function renderToday(){
         h+=`<div class="confirm"><p><b>${isT?'Vandaag':'Gisteren'} wordt je rustdag.</b> ${isT?'Morgen':'Vandaag'} ga je verder met ${after}, volgende rustdag ${next}. Kan 1 keer per 7 dagen.</p><div class="row2"><button class="sbtn ghost" data-cancel>Annuleren</button><button class="sbtn" data-swap="${ask}">Ruilen</button></div></div>`;
       }else if(ct.ok)h+=`<button class="link" data-ask="${key(t)}">Kan vandaag niet? Ruil met je rustdag</button>`;
       else if(ct.from)h+=`<p class="hint">Ruilen kan weer vanaf ${WDL[wd(ct.from)]} ${dShort(ct.from)}</p>`;
-      if(!ask&&cy.ok&&!done(y))h+=`<button class="link" data-ask="${key(y)}">Gisteren niet gekund? Ruil gisteren met rust</button>`;
+      if(!ask&&cy.ok&&!done(y)&&(firstDay()||t)<y)h+=`<button class="link" data-ask="${key(y)}">Gisteren niet gekund? Ruil gisteren met rust</button>`;
     }
   }
   el.innerHTML=h;
