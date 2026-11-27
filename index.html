@@ -5,7 +5,7 @@
 <style>
 /* VOICE everyday, motivating, no fuss
    IDEA a loaded barbell: every finished training loads a coloured bumper plate onto the bar
-   PICTURE this week's barbell (6 plates: push red, pull blue, legs yellow) and a weight curve climbing to its goal
+   PICTURE this week's barbell (one plate per training: push red, pull blue, legs yellow) and a weight curve climbing to its goal
    COLOUR white / near-black ink, bumper red, blue, yellow; green for weight gained
    TYPE Barlow Condensed 800 + Barlow
    LAYOUT laptop: title with streak, then two panels (week | weight); phone: title, bar, days, today, weight */
@@ -64,6 +64,13 @@ button,input,select{font:inherit;color:inherit}
 .cell.done{background:var(--c);border-color:var(--c)}
 .cell.rest{border:0;background:radial-gradient(circle,var(--steel) 0 2.5px,transparent 3px)}
 .cell.fut{border:0;background:transparent}
+.cell.swap{border:1.5px dashed var(--steel)}
+.day.swap .t{color:var(--ink);font-weight:600}
+.linkbtn{background:none;border:0;padding:0;min-height:44px;text-align:left;cursor:pointer;font-weight:600;text-decoration:underline;text-underline-offset:3px;color:var(--ink)}
+.confirm{display:grid;gap:10px;border-top:1px solid var(--line);padding-top:12px}
+.confirm p{margin:0}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+.btns .btn{width:auto;flex:1 1 9em}
 .cell.now{outline:2px solid var(--ink);outline-offset:1px}
 .legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;color:var(--mute)}
 .legend span{display:inline-flex;align-items:center;gap:6px}
@@ -121,11 +128,11 @@ svg text.lab{fill:var(--ink);font-weight:700;font-size:15px}
       <div class="today-card" id="today"></div>
       <div class="row"><h2>Laatste 12 weken</h2><span class="muted" id="pct"></span></div>
       <div class="heat" id="heat" role="img" aria-label="Overzicht van je trainingen per dag, laatste 12 weken"></div>
-      <div class="legend"><span><i style="background:var(--push);border-color:var(--push)"></i>Push</span><span><i style="background:var(--pull);border-color:var(--pull)"></i>Pull</span><span><i style="background:var(--legs);border-color:var(--legs)"></i>Legs</span><span><i></i>Gemist</span><span><i style="border:0;background:radial-gradient(circle,var(--steel) 0 2.5px,transparent 3px)"></i>Rust</span></div>
+      <div class="legend"><span><i style="background:var(--push);border-color:var(--push)"></i>Push</span><span><i style="background:var(--pull);border-color:var(--pull)"></i>Pull</span><span><i style="background:var(--legs);border-color:var(--legs)"></i>Legs</span><span><i></i>Gemist</span><span><i style="border:0;background:radial-gradient(circle,var(--steel) 0 2.5px,transparent 3px)"></i>Rust</span><span><i style="border:1.5px dashed var(--steel);background:radial-gradient(circle,var(--steel) 0 2.5px,transparent 3px)"></i>Geruild</span></div>
       <div class="stats" id="cstats"></div>
       <details>
         <summary>Instellingen</summary>
-        <p class="note" style="margin-top:8px">Welke dag is je rustdag? Je schema is push, pull, legs, push, pull, legs, rust: zes dagen achter elkaar en dan de rustdag.</p>
+        <p class="note" style="margin-top:8px">Welke dag is je rustdag? Je schema is push, pull, legs, push, pull, legs, rust. Ruil je een dag met je rustdag, dan schuift het schema mee. Kies je hier een nieuwe vaste rustdag, dan vervallen je geruilde dagen.</p>
         <label style="margin-top:8px">Rustdag <select id="rest"></select></label>
       </details>
     </section>
@@ -165,12 +172,13 @@ const RANGES=[[30,'30 d'],[90,'3 mnd'],[365,'1 jaar'],[0,'Alles']];
 const LS='ppl-logboek-v1';
 const $=id=>document.getElementById(id);
 
-const blank=()=>({log:{},rest:6,goal:null});
+const blank=()=>({log:{},rest:6,goal:null,swaps:[]});
 function normalize(o){
   const s=blank();
   if(!o||typeof o!=='object')return s;
   if(Number.isInteger(o.rest)&&o.rest>=0&&o.rest<7)s.rest=o.rest;
   if(typeof o.goal==='number'&&isFinite(o.goal)&&o.goal>20&&o.goal<400)s.goal=o.goal;
+  if(Array.isArray(o.swaps))s.swaps=[...new Set(o.swaps.filter(k=>typeof k==='string'&&/^\d{4}-\d\d-\d\d$/.test(k)))].sort().slice(-500);
   const L=o.log&&typeof o.log==='object'?o.log:{};
   for(const k of Object.keys(L)){
     if(!/^\d{4}-\d\d-\d\d$/.test(k))continue;
@@ -183,7 +191,7 @@ function normalize(o){
 }
 let state=blank();
 try{state=normalize(JSON.parse(localStorage.getItem(LS)||'null'))}catch(e){}
-let ref=null,saving=false,dirty=false,weekOff=0,range=90,mode='local';
+let ref=null,saving=false,dirty=false,weekOff=0,range=90,mode='local',anchors=[],ask=null;
 try{const r=+localStorage.getItem(LS+'-range');if(RANGES.some(x=>x[0]===r))range=r}catch(e){}
 
 const pad=n=>String(n).padStart(2,'0');
@@ -192,7 +200,26 @@ const parse=k=>{const[y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d)};
 const addDays=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
 const today=()=>{const d=new Date();d.setHours(0,0,0,0);return d};
 const wd=d=>(d.getDay()+6)%7;
-const typeOf=d=>{const w=wd(d);if(w===state.rest)return'rest';return ORDER[(w-(w>state.rest?1:0))%3]};
+const baseType=d=>{const w=wd(d);if(w===state.rest)return'rest';return ORDER[(w-(w>state.rest?1:0))%3]};
+const dayDiff=(a,b)=>Math.round((a-b)/864e5);
+function typeOf(d){
+  let a=null;for(let i=anchors.length-1;i>=0;i--)if(anchors[i].d<=d){a=anchors[i];break}
+  if(!a)return baseType(d);
+  const pos=dayDiff(d,a.d)%7;
+  return pos===0?'rest':ORDER[(a.st+pos-1)%3];
+}
+function rebuild(){anchors=[];for(const k of state.swaps){const d=parse(k),pt=typeOf(d);if(pt!=='rest')anchors.push({d,k,st:ORDER.indexOf(pt)})}}
+const isSwap=d=>anchors.some(a=>+a.d===+d);
+const nextRest=d=>{for(let i=1;i<9;i++){const x=addDays(d,i);if(typeOf(x)==='rest')return x}return null};
+function canSwap(d){
+  const t=today();
+  if(d>t||d<addDays(t,-1)||typeOf(d)==='rest'||done(d))return{ok:false};
+  const last=anchors[anchors.length-1];
+  if(last&&dayDiff(d,last.d)<7)return{ok:false,from:addDays(last.d,7)};
+  return{ok:true};
+}
+function doSwap(k){ask=null;if(!state.swaps.includes(k)){state.swaps=[...state.swaps,k].sort()}persist();render()}
+function undoSwap(k){ask=null;state.swaps=state.swaps.filter(x=>x!==k);persist();render()}
 const done=d=>!!state.log[key(d)]?.d;
 const fmt=(n,dig=1)=>n.toLocaleString('nl-NL',{minimumFractionDigits:dig,maximumFractionDigits:dig});
 const signed=n=>(n>0?'+':n<0?'−':'±')+fmt(Math.abs(n));
@@ -232,13 +259,13 @@ function weekDays(){const mon=addDays(today(),-wd(today())+weekOff*7);return[...
 function renderWeek(){
   const t=today(),days=weekDays();
   const tr=days.filter(d=>typeOf(d)!=='rest'),n=tr.filter(done).length;
-  $('cnt').textContent=n+'/6';
-  $('cntTxt').textContent=n>=6?'week compleet':weekOff===0?'deze week':'die week';
+  $('cnt').textContent=n+'/'+tr.length;
+  $('cntTxt').textContent=tr.length&&n>=tr.length?'week compleet':weekOff===0?'deze week':'die week';
   $('wkLabel').textContent=weekOff===0?'Deze week':weekOff===-1?'Vorige week':'Week van '+dShort(days[0]);
   $('next').disabled=weekOff>=0;
   $('days').innerHTML=days.map((d,i)=>{
     const ty=typeOf(d),k=key(d),fut=d>t,isT=+d===+t,dn=done(d);
-    if(ty==='rest')return`<button class="day rest${isT?' today':''}" disabled><b>${WD[i]}</b><span class="n">${d.getDate()}</span><span class="t">Rust</span></button>`;
+    if(ty==='rest'){const sw=isSwap(d);return`<button class="day rest${sw?' swap':''}${isT?' today':''}" disabled><b>${WD[i]}</b><span class="n">${d.getDate()}</span><span class="t">${sw?'Geruild':'Rust'}</span></button>`}
     const T=TYPES[ty];
     return`<button class="day ${ty}${dn?' done':''}${isT?' today':''}${fut?' future':''}" style="--c:${T.c}" data-k="${k}" ${fut?'disabled':''} aria-pressed="${dn}" aria-label="${WDL[i]} ${dShort(d)}, ${T.n}${dn?', gedaan':''}"><b>${WD[i]}</b><span class="n">${d.getDate()}</span><span class="t">${T.n}</span><span class="ck">${dn?'✓':''}</span></button>`;
   }).join('');
@@ -255,7 +282,7 @@ function drawBar(){
   o+=`<rect x="${W*0.04}" y="${cy-6}" width="${cl-W*0.04}" height="12" rx="4" fill="var(--steel)"/><rect x="${cr}" y="${cy-6}" width="${W*0.96-cr}" height="12" rx="4" fill="var(--steel)"/>`;
   o+=`<rect x="${cl-8}" y="${cy-17}" width="10" height="34" rx="3" fill="var(--ink)"/><rect x="${cr-2}" y="${cy-17}" width="10" height="34" rx="3" fill="var(--ink)"/>`;
   plates.forEach((p,i)=>{
-    const side=i<3?-1:1,j=i%3;
+    const half=Math.ceil(plates.length/2),side=i<half?-1:1,j=i<half?i:i-half;
     const x=side<0?cl-8-(j+1)*(pw+g):cr+8+g+j*(pw+g);
     const y=floor-ph,c=TYPES[p.ty].c;
     if(p.dn)o+=`<rect x="${x}" y="${y}" width="${pw}" height="${ph}" rx="5" fill="${c}"/><rect x="${x+pw*0.18}" y="${y+6}" width="${pw*0.16}" height="${ph-12}" rx="2" fill="#fff" fill-opacity=".28"/><rect x="${x}" y="${cy-ph*0.12}" width="${pw}" height="${ph*0.24}" fill="#000" fill-opacity=".14"/>`;
@@ -264,11 +291,30 @@ function drawBar(){
   s.innerHTML=`<svg viewBox="0 0 ${W} ${H}" aria-hidden="true">${o}</svg>`;
 }
 function renderToday(){
-  const t=today(),ty=typeOf(t),el=$('today');
-  if(ty==='rest'){el.innerHTML=`<h2>Vandaag rust</h2><p style="margin:0" class="muted">Morgen weer: ${TYPES[typeOf(addDays(t,1))].n}.</p>`;return}
-  const T=TYPES[ty],dn=done(t);
-  el.innerHTML=`<h2>Vandaag: ${T.n}</h2><button class="btn ${dn?'ghost':'go '+ty}" style="--c:${T.c}" id="tDone">${dn?'✓ Geweest. Ongedaan maken':'Ik ben geweest'}</button>`;
-  $('tDone').onclick=()=>setEntry(key(t),{d:!dn});
+  const t=today(),y=addDays(t,-1),ty=typeOf(t),el=$('today');
+  const nr=d=>{const r=nextRest(d);return r?WDL[wd(r)]+' '+dShort(r):''};
+  let h='';
+  if(ty==='rest'){
+    const sw=isSwap(t);
+    h=`<h2>Vandaag rust${sw?' (geruild)':''}</h2><p style="margin:0" class="muted">Morgen weer: ${TYPES[typeOf(addDays(t,1))].n}.${sw?' Daarna weer zes dagen trainen.':''}</p>`;
+    if(sw)h+=`<button class="linkbtn" data-undo="${key(t)}">Toch niet ruilen</button>`;
+  }else{
+    const T=TYPES[ty],dn=done(t);
+    h=`<h2>Vandaag: ${T.n}</h2><button class="btn ${dn?'ghost':'go '+ty}" style="--c:${T.c}" id="tDone">${dn?'✓ Geweest. Ongedaan maken':'Ik ben geweest'}</button>`;
+    if(isSwap(y))h+=`<p class="note">Gisteren geruild voor je rustdag. <button class="linkbtn" data-undo="${key(y)}">Terugdraaien</button></p>`;
+    else if(!dn){
+      const ct=canSwap(t),cy=canSwap(y);
+      if(ask){
+        const d=parse(ask),isT=+d===+t,after=TYPES[typeOf(d)].n;
+        const tmp=[...state.swaps,ask].sort(),keep=state.swaps;state.swaps=tmp;rebuild();const next=nr(d);state.swaps=keep;rebuild();
+        h+=`<div class="confirm"><p><strong>${isT?'Vandaag':'Gisteren'} wordt je rustdag.</strong> ${isT?'Morgen':'Vandaag'} ga je verder met ${after}. Je volgende rustdag is dan ${next}.</p><p class="note">Ruilen kan 1 keer per 7 dagen.</p><div class="btns"><button class="btn" data-swap="${ask}">Ja, ruilen</button><button class="btn ghost" data-cancel>Annuleren</button></div></div>`;
+      }else if(ct.ok)h+=`<button class="linkbtn" data-ask="${key(t)}">Kan vandaag echt niet? Ruil met je rustdag</button>`;
+      else if(ct.from)h+=`<p class="note">Ruilen kan weer vanaf ${WDL[wd(ct.from)]} ${dShort(ct.from)}.</p>`;
+      if(!ask&&cy.ok&&!done(y))h+=`<button class="linkbtn" data-ask="${key(y)}">Gisteren niet gekund? Ruil gisteren met je rustdag</button>`;
+    }
+  }
+  el.innerHTML=h;
+  if($('tDone'))$('tDone').onclick=()=>setEntry(key(t),{d:!done(t)});
 }
 function firstDay(){const ks=Object.keys(state.log).filter(k=>state.log[k].d).sort();return ks.length?parse(ks[0]):null}
 function renderHeat(){
@@ -279,7 +325,7 @@ function renderHeat(){
     h+=`<span class="lb">${WD[r]}</span>`;
     h+=weeks.map(m=>{const d=addDays(m,r),ty=typeOf(d),now=+d===+t?' now':'';
       if(d>t||(d<st&&!done(d)))return`<span class="cell fut"></span>`;
-      if(ty==='rest')return`<span class="cell rest${now}"></span>`;
+      if(ty==='rest')return`<span class="cell rest${isSwap(d)?' swap':''}${now}"></span>`;
       return done(d)?`<span class="cell done${now}" style="--c:${TYPES[ty].c}"></span>`:`<span class="cell${now}"></span>`}).join('');
   }
   const hm=$('heat');hm.style.gridTemplateColumns=`auto repeat(${N},minmax(0,1fr))`;hm.innerHTML=h;
@@ -287,7 +333,7 @@ function renderHeat(){
   const last28=[...Array(28)].map((_,i)=>addDays(t,-i));
   const[g4,n4]=tally(last28);
   $('pct').textContent=n4?`${Math.round(g4/n4*100)}% de laatste 4 weken`:'';
-  const full=weeks.filter(m=>[...Array(7)].map((_,i)=>addDays(m,i)).filter(d=>typeOf(d)!=='rest'&&done(d)).length>=6).length;
+  const full=weeks.filter(m=>{const tr=[...Array(7)].map((_,i)=>addDays(m,i)).filter(d=>typeOf(d)!=='rest');return tr.length&&tr.every(done)}).length;
   const[gA,nA]=tally([...Array(N*7)].map((_,i)=>addDays(mon0,i)));
   $('cstats').innerHTML=[['Geweest',`${gA} van ${nA}`],['Volle weken',`${full} van ${N}`],['Totaal',Object.values(state.log).filter(e=>e.d).length],['Beste reeks',best()]].map(s=>`<div><span>${s[0]}</span><b>${s[1]}</b></div>`).join('');
 }
@@ -356,13 +402,14 @@ function drawChart(){
   if(showGoal){let gy=Y(state.goal)+4;if(Math.abs(gy-ly-5)<18)gy=ly+5+(gy<ly+5?-18:18);o+=`<text x="${W-m.r+8}" y="${gy}">doel ${fmt(state.goal,state.goal%1?1:0)}</text>`}
   s.innerHTML=`<svg viewBox="0 0 ${W} ${H}" aria-hidden="true">${o}</svg>`;
 }
-function render(){$('streak').textContent=streak();renderWeek();renderToday();renderHeat();renderWeight()}
+function render(){rebuild();$('streak').textContent=streak();renderWeek();renderToday();renderHeat();renderWeight()}
 
 $('rest').innerHTML=WDL.map((n,i)=>`<option value="${i}">${n}</option>`).join('');
 $('rest').value=state.rest;
-$('rest').onchange=e=>{state.rest=+e.target.value;persist();render()};
+$('rest').onchange=e=>{state.rest=+e.target.value;state.swaps=[];ask=null;persist();render()};
 $('prev').onclick=()=>{weekOff--;renderWeek()};
 $('next').onclick=()=>{if(weekOff<0){weekOff++;renderWeek()}};
+$('today').addEventListener('click',e=>{const b=e.target.closest('[data-ask],[data-swap],[data-cancel],[data-undo]');if(!b)return;if(b.dataset.ask){ask=b.dataset.ask;renderToday()}else if(b.dataset.swap)doSwap(b.dataset.swap);else if(b.dataset.undo)undoSwap(b.dataset.undo);else{ask=null;renderToday()}});
 $('days').onclick=e=>{const b=e.target.closest('.day[data-k]');if(b&&!b.disabled)setEntry(b.dataset.k,{d:!state.log[b.dataset.k]?.d})};
 $('range').onclick=e=>{const b=e.target.closest('[data-r]');if(!b)return;range=+b.dataset.r;try{localStorage.setItem(LS+'-range',range)}catch(er){}renderWeight()};
 $('list').onclick=e=>{const b=e.target.closest('[data-del]');if(b)setEntry(b.dataset.del,{w:null})};
