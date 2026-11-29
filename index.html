@@ -228,7 +228,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
   <details><summary>Instellingen</summary><div>
     <label>Doelgewicht (kg) <input id="goal" inputmode="decimal" autocomplete="off" placeholder="–"></label>
     <label>Vaste rustdag <select id="rest"></select></label>
-    <p style="margin:0;color:var(--mute)">Schema: push, pull, legs, push, pull, legs, rust. Een nieuwe vaste rustdag kiezen wist je geruilde dagen. Gezond aankomen: ongeveer 0,25 tot 0,5 kg per week.</p>
+    <p style="margin:0;color:var(--mute)">Schema: push, pull, legs, push, pull, legs, rust. Kies je een nieuwe vaste rustdag, dan geldt die vanaf vandaag en gaat je schema verder in de volgorde push, pull, legs na je laatste training. Je eerdere dagen blijven zoals ze waren. Gezond aankomen: ongeveer 0,25 tot 0,5 kg per week.</p>
   </div></details>
   <details><summary>Back-up</summary><div>
     <p style="margin:0;color:var(--mute)">Zet je gegevens over naar een ander apparaat of de app: kopieer hier de back-up, plak hem daar en tik op Herstel.</p>
@@ -262,12 +262,18 @@ const icOf=h=>ICONS[h.ic]?h.ic:(SUGG.find(x=>x[0]===h.id)||[])[2]||'star';
 const DEFH=['water','mediteren','dagboek','opruimen'];
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const HID=/^[a-z0-9]{1,16}$/;
-const blank=()=>({log:{},rest:6,goal:null,swaps:[],habits:SUGG.filter(x=>DEFH.includes(x[0])).map(x=>({id:x[0],n:x[1]}))});
+const blank=()=>({log:{},rest:6,goal:null,swaps:[],plan:[],habits:SUGG.filter(x=>DEFH.includes(x[0])).map(x=>({id:x[0],n:x[1]}))});
 function normalize(o){
   const s=blank();
   if(!o||typeof o!=='object')return s;
   if(Number.isInteger(o.rest)&&o.rest>=0&&o.rest<7)s.rest=o.rest;
   if(typeof o.goal==='number'&&isFinite(o.goal)&&o.goal>20&&o.goal<400)s.goal=o.goal;
+  /* plan: from date k on, weekly rest on weekday `rest`; training days continue the PPL order starting at ORDER[st] */
+  if(Array.isArray(o.plan))s.plan=o.plan.filter(p=>p&&typeof p.k==='string'&&/^\d{4}-\d\d-\d\d$/.test(p.k)&&Number.isInteger(p.rest)&&p.rest>=0&&p.rest<7&&Number.isInteger(p.st)&&p.st>=0&&p.st<3).map(p=>({k:p.k,rest:p.rest,st:p.st})).sort((a,b)=>a.k<b.k?-1:a.k>b.k?1:0).slice(-200);
+  else if(s.rest!==6&&o.log&&typeof o.log==='object'&&Object.keys(o.log).length){
+    /* data from before plans existed: the rest day was changed on 29 nov 2026 after a legs day; keep history on Sunday rest and continue with push from then */
+    s.plan=[{k:'2026-11-29',rest:s.rest,st:0}];s.rest=6;window.__pplMig=true;
+  }
   if(Array.isArray(o.swaps))s.swaps=[...new Set(o.swaps.filter(k=>typeof k==='string'&&/^\d{4}-\d\d-\d\d$/.test(k)))].sort().slice(-500);
   if(Array.isArray(o.habits)){const seen=new Set();s.habits=o.habits.filter(h=>h&&typeof h.id==='string'&&HID.test(h.id)&&typeof h.n==='string'&&h.n.trim()&&!seen.has(h.id)&&seen.add(h.id)).slice(0,20).map(h=>{const r={id:h.id,n:h.n.trim().slice(0,40)};if(r.id==='opruimen'&&r.n==='10 min opruimen')r.n='30 min opruimen';if(typeof h.ic==='string'&&ICONS[h.ic])r.ic=h.ic;return r})}
   const L=o.log&&typeof o.log==='object'?o.log:{};
@@ -298,16 +304,34 @@ const dayDiff=(a,b)=>Math.round((a-b)/864e5);
 function typeOf(d){
   let a=null;for(let i=anchors.length-1;i>=0;i--)if(anchors[i].d<=d){a=anchors[i];break}
   if(!a)return baseType(d);
-  const pos=dayDiff(d,a.d)%7;
+  const n=dayDiff(d,a.d);
+  if(a.r!=null){
+    if(wd(d)===a.r)return'rest';
+    const w0=wd(a.d);let rests=Math.floor(n/7);for(let j=0;j<n%7;j++)if((w0+j)%7===a.r)rests++;
+    return ORDER[(a.st+n-rests)%3];
+  }
+  const pos=n%7;
   return pos===0?'rest':ORDER[(a.st+pos-1)%3];
 }
-function rebuild(){anchors=[];for(const k of state.swaps){const d=parse(k),pt=typeOf(d);if(pt!=='rest')anchors.push({d,k,st:ORDER.indexOf(pt)})}}
-const isSwap=d=>anchors.some(a=>+a.d===+d);
+function nextTypeAt(d){
+  for(let i=1;i<=21;i++){const x=addDays(d,-i),t=typeOf(x);if(t!=='rest'&&done(x))return(ORDER.indexOf(t)+1)%3}
+  for(let i=0;i<8;i++){const t=typeOf(addDays(d,i));if(t!=='rest')return ORDER.indexOf(t)}
+  return 0;
+}
+function rebuild(){
+  anchors=[];
+  const ev=[...state.plan.map(p=>({k:p.k,p})),...state.swaps.map(k=>({k}))].sort((x,y)=>x.k<y.k?-1:x.k>y.k?1:(x.p?-1:1));
+  for(const e of ev){const d=parse(e.k);
+    if(e.p)anchors.push({d,k:e.k,r:e.p.rest,st:e.p.st});
+    else{const pt=typeOf(d);if(pt!=='rest')anchors.push({d,k:e.k,st:ORDER.indexOf(pt),sw:true})}}
+}
+const effRest=()=>state.plan.length?state.plan[state.plan.length-1].rest:state.rest;
+const isSwap=d=>anchors.some(a=>a.sw&&+a.d===+d);
 const nextRest=d=>{for(let i=1;i<9;i++){const x=addDays(d,i);if(typeOf(x)==='rest')return x}return null};
 function canSwap(d){
   const t=today();
   if(d>t||d<addDays(t,-1)||typeOf(d)==='rest'||done(d))return{ok:false};
-  const last=anchors[anchors.length-1];
+  const sws=anchors.filter(a=>a.sw),last=sws[sws.length-1];
   if(last&&dayDiff(d,last.d)<7)return{ok:false,from:addDays(last.d,7)};
   return{ok:true};
 }
@@ -592,11 +616,15 @@ function drawMood(){
   if(av.length){const L=av[av.length-1];o+=`<text class="lab" x="${W-m.r+6}" y="${L[1]+4}">${fmt(L[2])}</text>`}
   s.innerHTML=`<svg viewBox="0 0 ${W} ${H}" aria-hidden="true">${o}</svg>`;
 }
-function render(){rebuild();renderMood();renderHabits();$('streak').textContent=streak();renderToday();renderWeek();renderWeight();renderOverview();renderSheet()}
+function render(){rebuild();$('rest').value=effRest();renderMood();renderHabits();$('streak').textContent=streak();renderToday();renderWeek();renderWeight();renderOverview();renderSheet()}
 
 $('rest').innerHTML=WDL.map((n,i)=>`<option value="${i}">${n}</option>`).join('');
-$('rest').value=state.rest;
-$('rest').onchange=e=>{state.rest=+e.target.value;state.swaps=[];ask=null;persist();render()};
+$('rest').onchange=e=>{
+  const R=+e.target.value,k=key(today());
+  state.plan=state.plan.filter(p=>p.k!==k);state.swaps=state.swaps.filter(x=>x<k);rebuild();
+  const st=nextTypeAt(today());
+  state.plan=[...state.plan,{k,rest:R,st}].sort((a,b)=>a.k<b.k?-1:a.k>b.k?1:0);ask=null;persist();render();
+};
 $('prev').onclick=()=>{weekOff--;renderWeek()};
 $('next').onclick=()=>{if(weekOff<0){weekOff++;renderWeek()}};
 $('today').addEventListener('click',e=>{const b=e.target.closest('[data-ask],[data-swap],[data-cancel],[data-undo]');if(!b)return;if(b.dataset.ask){ask=b.dataset.ask;renderToday()}else if(b.dataset.swap)doSwap(b.dataset.swap);else if(b.dataset.undo)undoSwap(b.dataset.undo);else{ask=null;renderToday()}});
@@ -662,10 +690,10 @@ $('bkLoad').onclick=()=>{
   let o;try{o=JSON.parse($('bk').value.trim())}catch(e){bkArm=false;bkSay('Dit is geen geldige back-up. Plak de hele tekst.');return}
   if(!o||typeof o!=='object'||typeof o.log!=='object'){bkArm=false;bkSay('Dit is geen geldige back-up.');return}
   if(!bkArm){bkArm=true;bkSay('Dit vervangt al je huidige gegevens hier. Tik nog een keer op Herstel om door te gaan.');return}
-  bkArm=false;state=normalize(o);ask=null;$('rest').value=state.rest;persist();render();fillW();$('bk').value='';
+  bkArm=false;state=normalize(o);window.__pplMig=false;ask=null;persist();render();fillW();$('bk').value='';
   {const n=Object.keys(state.log).length;bkSay('Hersteld: '+n+(n===1?' dag':' dagen')+' aan gegevens.')}
 };
-setSync('local');render();fillW();setTab(location.hash==='#overzicht'?'o':'v');
+setSync('local');render();fillW();if(window.__pplMig){window.__pplMig=false;persist()}setTab(location.hash==='#overzicht'?'o':'v');
 document.addEventListener('visibilitychange',()=>{if(document.hidden)return;if($('wd').value<key(today()))$('wd').value=key(today());$('wd').max=key(today());render();fillW()});
 
 (async()=>{
@@ -679,7 +707,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)return;if($
   ref.onSnapshot(s=>{
     if(s.metadata.hasPendingWrites)return;
     if(!s.metadata.fromCache){got=true;clearTimeout(tm)}
-    if(s.exists){state=normalize(s.data());saveLocal();$('rest').value=state.rest;if(!s.metadata.fromCache)setSync('cloud');render();fillW()}
+    if(s.exists){state=normalize(s.data());saveLocal();if(!s.metadata.fromCache)setSync('cloud');render();fillW();if(window.__pplMig&&!s.metadata.fromCache){window.__pplMig=false;persist()}}
     else if(!s.metadata.fromCache){if(Object.keys(state.log).length||state.goal)persist();else setSync('cloud')}
   },()=>{got=true;clearTimeout(tm);ref=null;setSync('err')});
 })();
