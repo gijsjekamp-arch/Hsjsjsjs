@@ -167,6 +167,17 @@ body.lock{overflow:hidden}
 .ir b{font-size:14px;overflow-wrap:anywhere}
 .ir small{display:block;font-size:13px;color:var(--mute)}
 .ir .dv{font-weight:800;font-size:15px;white-space:nowrap}
+.pbtn{width:100%;min-height:56px;border:0;border-radius:16px;background:var(--ink);color:var(--on);font-size:17px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:10px}
+.cmp{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.cmp figure{margin:0;display:grid;gap:4px;align-content:start}
+.cmp img,.pt img,.ph-miss{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:12px;background:var(--card2);display:block}
+.cmp figcaption{font-size:13px;color:var(--mute)}
+.cmp figcaption b{color:var(--ink)}
+.pgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:12px}
+.pt{border:0;background:none;padding:0;display:grid;gap:3px;font-size:13px;color:var(--mute);text-align:left}
+.ph-miss{display:grid;place-items:center;padding:8px;font-size:13px;color:var(--mute);text-align:center}
+.pfull{width:100%;max-height:62vh;object-fit:contain;border-radius:14px;background:var(--bg);display:block}
+#photoO select{height:40px;border-radius:10px;border:0;background:var(--card2);padding:0 10px;font-size:14px;color:var(--ink);color-scheme:dark;width:100%}
 details{background:var(--card);border-radius:16px;padding:0 16px;font-size:13px}
 summary{padding:14px 0;color:var(--mute);font-weight:700;cursor:pointer;list-style:none;display:flex;justify-content:space-between}
 summary::after{content:"+";font-size:16px}
@@ -210,6 +221,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
     <div class="stats" id="stats"></div>
   </section>
 
+  <section class="card" id="photoV"></section>
+
   <section class="card">
     <div class="lbl"><span class="ol"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v4" /><path d="M16 2v4" /><rect width="18" height="18" x="3" y="4" rx="2" /><path d="M3 10h18" /></svg><span id="wkLabel">Deze week</span> · <strong id="cnt">0/6</strong></span><span class="nav"><button id="prev" aria-label="Vorige week">‹</button><button id="next" aria-label="Volgende week">›</button></span></div>
     <div class="week" id="days"></div>
@@ -221,6 +234,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
   <section class="card score" id="score"></section>
   <section class="card"><div class="lbl"><span>Per onderdeel</span><span>tik voor details</span></div><div class="olist" id="olist"></div></section>
   <section class="card" id="moodO"><div id="moodTop"></div><div class="fig" id="mchart" style="height:150px" role="img" aria-label="Grafiek van je geluksscore"></div><div id="moodIns"></div></section>
+  <section class="card" id="photoO"></section>
   <section class="card"><div class="lbl"><span class="ol"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v4" /><path d="M16 2v4" /><rect width="18" height="18" x="3" y="4" rx="2" /><path d="M3 10h18" /></svg><span id="calLabel"></span></span><span class="nav"><button id="cPrev" aria-label="Vorige maand">‹</button><button id="cNext" aria-label="Volgende maand">›</button></span></div><div class="cal" id="cal"></div><p class="small">Tik op een dag om hem te bekijken of aan te passen. De kleur van een dag is je geluksscore: rood is minder, groen is goed.</p></section>
   <details><summary>Metingen</summary><div><ul class="list" id="list"></ul></div></details>
   <details><summary>Instellingen</summary><div>
@@ -239,6 +253,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 </main>
 <nav class="tabs"><div><button data-tab="v" aria-current="page"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v4" /><path d="M16 2v4" /><rect width="18" height="18" x="3" y="4" rx="2" /><path d="M3 10h18" /><path d="m9 16 2 2 4-4" /></svg>Vandaag</button><button data-tab="o"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v16a2 2 0 0 0 2 2h16" /><path d="M18 17V9" /><path d="M13 17V5" /><path d="M8 17v-3" /></svg>Overzicht</button></div></nav>
 <div class="sheet" id="sheet" hidden><div class="sbg" data-close></div><div class="spanel" role="dialog" aria-modal="true" aria-label="Dag bekijken" id="sheetP"></div></div>
+<div class="sheet" id="pview" hidden><div class="sbg" data-pclose></div><div class="spanel" role="dialog" aria-modal="true" aria-label="Progressiefoto" id="pviewP"></div></div>
+<input type="file" id="phIn" accept="image/*" hidden>
 
 <script>
 {
@@ -260,7 +276,7 @@ const icOf=h=>ICONS[h.ic]?h.ic:(SUGG.find(x=>x[0]===h.id)||[])[2]||'star';
 const DEFH=['water','mediteren','dagboek','opruimen'];
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const HID=/^[a-z0-9]{1,16}$/;
-const blank=()=>({log:{},rest:6,goal:null,swaps:[],plan:[],habits:SUGG.filter(x=>DEFH.includes(x[0])).map(x=>({id:x[0],n:x[1]}))});
+const blank=()=>({log:{},rest:6,goal:null,swaps:[],plan:[],photos:[],habits:SUGG.filter(x=>DEFH.includes(x[0])).map(x=>({id:x[0],n:x[1]}))});
 function normalize(o){
   const s=blank();
   if(!o||typeof o!=='object')return s;
@@ -272,6 +288,7 @@ function normalize(o){
     /* data from before plans existed: the rest day was changed on 29 nov 2026 after a legs day; keep history on Sunday rest and continue with push from then */
     s.plan=[{k:'2026-11-29',rest:s.rest,st:0}];s.rest=6;window.__pplMig=true;
   }
+  if(Array.isArray(o.photos))s.photos=o.photos.filter(p=>p&&typeof p.id==='string'&&/^p[a-z0-9]{4,24}$/.test(p.id)&&typeof p.k==='string'&&/^\d{4}-\d\d-\d\d$/.test(p.k)&&['n','a','i'].includes(p.s)&&(p.s!=='a'||typeof p.a==='string'&&/^[A-Za-z0-9_-]{8,64}$/.test(p.a))).map(p=>p.s==='a'?{id:p.id,k:p.k,s:'a',a:p.a}:{id:p.id,k:p.k,s:p.s}).slice(-500);
   if(Array.isArray(o.swaps))s.swaps=[...new Set(o.swaps.filter(k=>typeof k==='string'&&/^\d{4}-\d\d-\d\d$/.test(k)))].sort().slice(-500);
   if(Array.isArray(o.habits)){const seen=new Set();s.habits=o.habits.filter(h=>h&&typeof h.id==='string'&&HID.test(h.id)&&typeof h.n==='string'&&h.n.trim()&&!seen.has(h.id)&&seen.add(h.id)).slice(0,20).map(h=>{const r={id:h.id,n:h.n.trim().slice(0,40)};if(r.id==='opruimen'&&r.n==='10 min opruimen')r.n='30 min opruimen';if(typeof h.ic==='string'&&ICONS[h.ic])r.ic=h.ic;return r})}
   const L=o.log&&typeof o.log==='object'?o.log:{};
@@ -556,7 +573,7 @@ function renderCal(){
 }
 function renderSheet(){
   const sh=$('sheet');
-  if(!sheetK){sh.hidden=true;document.body.classList.remove('lock');return}
+  if(!sheetK){sh.hidden=true;if($('pview').hidden)document.body.classList.remove('lock');return}
   sh.hidden=false;document.body.classList.add('lock');
   const d=parse(sheetK),ty=typeOf(d),w=state.log[sheetK]?.w;
   let h=`<div class="shead"><b>${WDL[wd(d)]} ${dShort(d)} ${d.getFullYear()}</b><button class="cbtn" data-close aria-label="Sluiten">${icon('x',18)}</button></div>`;
@@ -614,7 +631,82 @@ function drawMood(){
   if(av.length){const L=av[av.length-1];o+=`<text class="lab" x="${W-m.r+6}" y="${L[1]+4}">${fmt(L[2])}</text>`}
   s.innerHTML=`<svg viewBox="0 0 ${W} ${H}" aria-hidden="true">${o}</svg>`;
 }
-function render(){rebuild();$('rest').value=effRest();renderMood();renderHabits();$('streak').textContent=streak();renderToday();renderWeek();renderWeight();renderOverview();renderSheet()}
+/* ---- progress photos: Android app stores files natively, Claude page in the artifact's asset store, a plain browser in IndexedDB ---- */
+const NATIVE=window.PPLNative||null,IN_CLAUDE=!!(window.claude&&window.claude.use),PH_HOST='https://appassets.androidplatform.net/photos/';
+let assetsNS=null,assetsDone=!IN_CLAUDE,phView=null,phDelArm=false,phMsg='',cmpA=null,cmpB=null;
+const idb=(()=>{let pr=null;const open=()=>pr||(pr=new Promise((res,rej)=>{try{const r=indexedDB.open('ppl-photos',1);r.onupgradeneeded=()=>r.result.createObjectStore('p');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}}));
+  const tx=(mode,fn)=>open().then(db=>new Promise((res,rej)=>{const t=db.transaction('p',mode),rq=fn(t.objectStore('p'));t.oncomplete=()=>res(rq&&rq.result);t.onerror=()=>rej(t.error)}));
+  return{put:(id,b)=>tx('readwrite',st=>st.put(b,id)),get:id=>tx('readonly',st=>st.get(id)),del:id=>tx('readwrite',st=>st.delete(id))}})();
+const urlCache={};
+async function photoUrl(p){
+  if(p.s==='n')return NATIVE?PH_HOST+p.id+'.jpg':null;
+  if(p.s==='a')return IN_CLAUDE?'/_blob/'+p.a:null;
+  if(p.s==='i'&&!NATIVE&&!IN_CLAUDE){if(urlCache[p.id])return urlCache[p.id];try{const b=await idb.get(p.id);if(b)return urlCache[p.id]=URL.createObjectURL(b)}catch(e){}}
+  return null;
+}
+function hydrate(root){
+  root.querySelectorAll('img[data-pid]').forEach(async img=>{
+    const p=state.photos.find(x=>x.id===img.dataset.pid);
+    const miss=()=>{const m=document.createElement('span');m.className='ph-miss';m.textContent='Foto staat in de andere versie van de app';img.replaceWith(m)};
+    img.onerror=miss;const u=p&&await photoUrl(p);if(u)img.src=u;else miss();
+  });
+}
+const canAddPhoto=()=>!!NATIVE||(IN_CLAUDE?!!assetsNS:'indexedDB' in window);
+const sortedPhotos=()=>[...state.photos].sort((a,b)=>a.k<b.k?-1:a.k>b.k?1:a.id<b.id?-1:1);
+function weightNear(k){const d=parse(k);for(let i=0;i<=3;i++)for(const s of i?[-i,i]:[0]){const w=state.log[key(addDays(d,s))]?.w;if(w!=null)return w}return null}
+function shrink(file){return new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();
+  im.onload=()=>{const M=1600,r=Math.min(1,M/Math.max(im.naturalWidth,im.naturalHeight)),w=Math.round(im.naturalWidth*r),h=Math.round(im.naturalHeight*r),c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(im,0,0,w,h);URL.revokeObjectURL(u);c.toBlob(b=>b?res(b):rej(new Error('blob')),'image/jpeg',.85)};
+  im.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('img'))};im.src=u})}
+const b64of=b=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]);r.onerror=()=>rej(r.error);r.readAsDataURL(b)});
+async function addPhoto(file){
+  phMsg='Foto opslaan…';renderPhotos();
+  try{
+    const blob=await shrink(file),id='p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),rec={id,k:key(today())};
+    if(NATIVE){if(!NATIVE.savePhoto(id,await b64of(blob)))throw new Error('save');rec.s='n'}
+    else if(IN_CLAUDE){if(!assetsNS)throw new Error('assets');const r=await assetsNS.upload(blob);rec.s='a';rec.a=r.id}
+    else{await idb.put(id,blob);rec.s='i'}
+    state.photos=[...state.photos,rec];phMsg='';cmpB=null;persist();render();
+  }catch(e){phMsg='Opslaan van de foto lukte niet. Probeer het nog een keer.';renderPhotos()}
+}
+async function delPhoto(id){
+  const p=state.photos.find(x=>x.id===id);if(!p)return;
+  try{if(p.s==='n'&&NATIVE)NATIVE.deletePhoto(id);else if(p.s==='a'&&assetsNS)await assetsNS.delete(p.a);else if(p.s==='i')await idb.del(id)}catch(e){}
+  state.photos=state.photos.filter(x=>x.id!==id);if(cmpA===id)cmpA=null;if(cmpB===id)cmpB=null;phView=null;phDelArm=false;persist();render();
+}
+const pdate=k=>{const d=parse(k);return dShort(d)+(d.getFullYear()!==today().getFullYear()?' '+d.getFullYear():'')};
+function renderPhotos(){
+  const P=sortedPhotos(),last=P[P.length-1],t=today(),can=canAddPhoto();
+  const due=!last||dayDiff(t,parse(last.k))>=7,nx=last?addDays(parse(last.k),7):t;
+  const cant=IN_CLAUDE&&!assetsDone?'<p class="small">Laden…</p>':can?'':'<p class="small">Foto\'s toevoegen kan in deze weergave niet.</p>';
+  let v=`<div class="lbl"><span class="ol">${icon('camera',15)}Progressiefoto</span>${last?`<span>${P.length} ${P.length===1?'foto':'foto\'s'}</span>`:''}</div>`;
+  if(due)v+=`<p class="small" style="margin:6px 0 12px">${last?'Tijd voor je wekelijkse foto.':'Maak je eerste progressiefoto.'} Zelfde plek, licht en houding maakt vergelijken makkelijker.</p>`+(can?`<button class="pbtn" data-padd>${icon('camera',20)}Foto maken</button>`:cant);
+  else v+=`<p class="small" style="margin:6px 0 0">Laatste foto ${WDL[wd(parse(last.k))]} ${dShort(parse(last.k))}. Volgende op ${WDL[wd(nx)]} ${dShort(nx)}.${can?` <button class="link" style="width:auto;min-height:0;padding:0;display:inline" data-padd>Extra foto</button>`:''}</p>`;
+  if(phMsg)v+=`<p class="small">${esc(phMsg)}</p>`;
+  $('photoV').innerHTML=v;
+  let o=`<div class="lbl"><span class="ol">${icon('camera',15)}Progressiefoto's</span>${can?`<button class="link" style="width:auto;min-height:0;padding:0" data-padd>+ Foto toevoegen</button>`:''}</div>`;
+  if(!P.length)o+=`<p class="small">Nog geen foto's. Maak er elke week één, dan zie je hier hoe je verandert.</p>`+cant;
+  else{
+    if(P.length>=2){
+      const A=P.find(x=>x.id===cmpA)||P[0],B=P.find(x=>x.id===cmpB)||last,wa=weightNear(A.k),wb=weightNear(B.k),wk=Math.round(dayDiff(parse(B.k),parse(A.k))/7);
+      const cap=x=>{const w=weightNear(x.k);return`<b>${pdate(x.k)}</b>${w!=null?' · '+fmt(w)+' kg':''}`};
+      const opts=sel=>P.map(x=>`<option value="${x.id}"${x.id===sel?' selected':''}>${pdate(x.k)}</option>`).join('');
+      o+=`<div class="cmp"><figure><img data-pid="${A.id}" alt="Foto ${pdate(A.k)}"><figcaption>${cap(A)}</figcaption></figure><figure><img data-pid="${B.id}" alt="Foto ${pdate(B.k)}"><figcaption>${cap(B)}</figcaption></figure></div>`;
+      if(wa!=null&&wb!=null)o+=`<p class="small"><span class="${wb>=wa?'up':'down'}">${signed(wb-wa)} kg</span> in ${wk} ${wk===1?'week':'weken'}</p>`;
+      o+=`<div class="row2" style="margin-top:8px"><select id="cmpA" aria-label="Linker foto">${opts(A.id)}</select><select id="cmpB" aria-label="Rechter foto">${opts(B.id)}</select></div>`;
+    }
+    o+=`<div class="pgrid">${P.slice().reverse().map(x=>`<button class="pt" data-pv="${x.id}"><img data-pid="${x.id}" alt="Foto ${pdate(x.k)}" loading="lazy"><span>${pdate(x.k)}</span></button>`).join('')}</div>`;
+    if(phMsg)o+=`<p class="small">${esc(phMsg)}</p>`;
+  }
+  $('photoO').innerHTML=o;
+  const pv=$('pview');
+  if(phView&&state.photos.some(x=>x.id===phView)){
+    const x=state.photos.find(y=>y.id===phView),w=weightNear(x.k),d=parse(x.k);
+    $('pviewP').innerHTML=`<div class="shead"><b>${WDL[wd(d)]} ${dShort(d)} ${d.getFullYear()}</b><button class="cbtn" data-pclose aria-label="Sluiten">${icon('x',18)}</button></div><img class="pfull" data-pid="${x.id}" alt="Progressiefoto ${dShort(d)}">${w!=null?`<p class="small" style="margin:0">Gewicht rond die dag: <b>${fmt(w)} kg</b></p>`:''}<button class="sbtn ghost" data-pdel>${phDelArm?'Tik nog een keer om te verwijderen':'Verwijderen'}</button>`;
+    pv.hidden=false;document.body.classList.add('lock');
+  }else{if(!pv.hidden){pv.hidden=true;if(!sheetK)document.body.classList.remove('lock')}phView=null}
+  hydrate($('photoV'));hydrate($('photoO'));if(!pv.hidden)hydrate($('pviewP'));
+}
+function render(){rebuild();$('rest').value=effRest();renderMood();renderHabits();$('streak').textContent=streak();renderToday();renderWeek();renderWeight();renderOverview();renderSheet();renderPhotos()}
 
 $('rest').innerHTML=WDL.map((n,i)=>`<option value="${i}">${n}</option>`).join('');
 $('rest').onchange=e=>{
@@ -656,9 +748,19 @@ $('sheet').addEventListener('click',e=>{
   else if(b.hasAttribute('data-delw')){setEntry(sheetK,{w:null});fillW()}
 });
 $('sheet').addEventListener('submit',e=>{e.preventDefault();const v=num($('sww').value);if(!(v>20&&v<400)){const m=$('swMsg');m.hidden=false;m.textContent='Vul je gewicht in kilo in, bijvoorbeeld 72,4.';return}setEntry(sheetK,{w:Math.round(v*10)/10});fillW()});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sheetK)closeSheet()});
+document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(phView){phView=null;renderPhotos()}else if(sheetK)closeSheet()});
 $('mood').addEventListener('click',e=>{const b=e.target.closest('[data-moff],[data-m]');if(!b)return;if(b.dataset.moff!=null){mOff=+b.dataset.moff;renderMood();return}const k=key(addDays(today(),mOff)),v=+b.dataset.m;setEntry(k,{m:state.log[k]?.m===v?null:v})});
 const roMood=new ResizeObserver(drawMood);roMood.observe($('mchart'));
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-padd],[data-pv],[data-pclose],[data-pdel]');if(!b)return;
+  if(b.hasAttribute('data-padd')){if(canAddPhoto()){phMsg='';$('phIn').click()}return}
+  if(b.dataset.pv){phView=b.dataset.pv;phDelArm=false;renderPhotos();return}
+  if(b.hasAttribute('data-pclose')){phView=null;renderPhotos();return}
+  if(b.hasAttribute('data-pdel')){if(!phDelArm){phDelArm=true;renderPhotos()}else delPhoto(phView)}
+});
+$('phIn').onchange=e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(f)addPhoto(f)};
+$('photoO').addEventListener('change',e=>{if(e.target.id==='cmpA'){cmpA=e.target.value;renderPhotos()}else if(e.target.id==='cmpB'){cmpB=e.target.value;renderPhotos()}});
+if(IN_CLAUDE)(async()=>{try{assetsNS=await claude.use('assets')}catch(e){}assetsDone=true;renderPhotos()})();
 $('days').onclick=e=>{const b=e.target.closest('.d[data-k]');if(b&&!b.disabled)setEntry(b.dataset.k,{d:!state.log[b.dataset.k]?.d})};
 $('range').onclick=e=>{const b=e.target.closest('[data-r]');if(!b)return;range=+b.dataset.r;try{localStorage.setItem(LS+'-range',range)}catch(er){}renderWeight()};
 $('list').onclick=e=>{const b=e.target.closest('[data-del]');if(b)setEntry(b.dataset.del,{w:null})};
