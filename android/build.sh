@@ -5,7 +5,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 : "${BT:?set BT to the build-tools dir}" "${JAR:?set JAR to android.jar}" "${KEYSTORE:?set KEYSTORE}" "${KS_PASS:?set KS_PASS}"
-VERSION_CODE="${VERSION_CODE:-6}"; VERSION_NAME="${VERSION_NAME:-1.5}"  # raise for every release
+VERSION_CODE="${VERSION_CODE:-7}"; VERSION_NAME="${VERSION_NAME:-1.6}"  # raise for every release
 python3 make_html.py
 rm -rf build && mkdir -p build/gen build/classes build/dex
 "$BT/aapt2" compile --dir res -o build/res.zip

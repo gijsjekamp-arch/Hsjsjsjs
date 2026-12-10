@@ -57,6 +57,13 @@ button{cursor:pointer}
 .small{font-size:13px;color:var(--mute);margin:8px 0 0}
 .small b{color:var(--ink)}
 .up{color:var(--gain);font-weight:700}
+.wavg{display:grid;margin-top:6px}
+.wavg .r{display:grid;grid-template-columns:minmax(0,1fr) 76px 58px;align-items:center;gap:8px;padding:10px 2px;border-top:1px solid var(--line);font-size:14px}
+.wavg .r:first-child{border-top:0}
+.wavg .r>span{display:grid;min-width:0;white-space:nowrap}
+.wavg .r small{color:var(--mute);font-size:12px}
+.wavg .r b{text-align:right;font-weight:800;white-space:nowrap}
+.wavg .r i{font-style:normal;text-align:right;font-size:13px;white-space:nowrap}
 .down{color:var(--push);font-weight:700}
 #wd{background:var(--card2);border:0;border-radius:10px;height:36px;padding:0 10px;font-size:14px;color-scheme:dark}
 .seg{display:flex;gap:2px;background:var(--card2);border-radius:10px;padding:2px}
@@ -221,6 +228,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
     <div class="lbl" style="margin-top:14px"><span>7-daags gemiddelde</span><div class="seg" id="range"></div></div>
     <div class="fig" id="chart" role="img" aria-label="Grafiek van je gewicht"></div>
     <div class="stats" id="stats"></div>
+    <div id="wkAvg"></div>
   </section>
 
   <section class="card" id="photoV"></section>
@@ -451,6 +459,17 @@ function renderToday(){
   el.innerHTML=h;
   if($('tDone'))$('tDone').onclick=()=>setEntry(key(t),{d:!done(t)});
 }
+let wkAll=false;
+function weekAvgs(){const m=new Map();for(const e of entries()){const k=key(addDays(e.d,-wd(e.d))),a=m.get(k)||{k,s:0,n:0};a.s+=e.w;a.n++;m.set(k,a)}
+  return[...m.values()].sort((a,b)=>a.k<b.k?-1:1).map(a=>({k:a.k,d:parse(a.k),avg:Math.round(a.s/a.n*10)/10,n:a.n}))}
+function renderWkAvg(){
+  const A=weekAvgs(),el=$('wkAvg');if(!A.length){el.innerHTML='';return}
+  const mon=addDays(today(),-wd(today())),N=5;
+  const rows=A.map((a,i)=>{const p=A[i-1],df=p?Math.round((a.avg-p.avg)*10)/10:null,wk=Math.round(dayDiff(mon,a.d)/7);
+    const lab=wk===0?'Deze week':wk===1?'Vorige week':`${dShort(a.d)} – ${dShort(addDays(a.d,6))}`;
+    return`<div class="r"><span>${lab}<small>${a.n}× gewogen</small></span><b>${fmt(a.avg)} kg</b><i class="${df==null?'':df>0?'up':df<0?'down':''}">${df==null?'':signed(df)}</i></div>`}).reverse();
+  el.innerHTML=`<div class="lbl" style="margin-top:14px"><span>Weekgemiddelde</span><span>t.o.v. week ervoor</span></div><div class="wavg">${(wkAll?rows:rows.slice(0,N)).join('')}</div>`+(rows.length>N?`<button class="link" data-wkall>${wkAll?'Minder weken':'Alle '+rows.length+' weken'}</button>`:'');
+}
 function renderWeight(){
   const E=entries(),last=E[E.length-1],first=E[0],k=$('wd').value,isT=k===key(today());
   const cur=state.log[k]?.w;
@@ -468,7 +487,7 @@ function renderWeight(){
   $('list').innerHTML=E.length?E.slice().reverse().map(e=>`<li><span>${WD[wd(e.d)]} ${dShort(e.d)} ${e.d.getFullYear()}</span><span>${fmt(e.w)} kg <button class="x" data-del="${e.k}" aria-label="Verwijder meting ${dShort(e.d)}">×</button></span></li>`).join(''):'<li>Nog geen metingen</li>';
   $('range').innerHTML=RANGES.map(x=>`<button data-r="${x[0]}" aria-pressed="${x[0]===range}">${x[1]}</button>`).join('');
   if(document.activeElement!==$('goal'))$('goal').value=state.goal?fmt(state.goal):'';
-  drawChart();
+  renderWkAvg();drawChart();
 }
 function drawChart(){
   const s=$('chart'),W=s.clientWidth,H=s.clientHeight;if(!W)return;
@@ -752,6 +771,7 @@ $('sheet').addEventListener('click',e=>{
 $('sheet').addEventListener('submit',e=>{e.preventDefault();const v=num($('sww').value);if(!(v>20&&v<400)){const m=$('swMsg');m.hidden=false;m.textContent='Vul je gewicht in kilo in, bijvoorbeeld 72,4.';return}setEntry(sheetK,{w:Math.round(v*10)/10});fillW()});
 document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(phView){phView=null;renderPhotos()}else if(sheetK)closeSheet()});
 $('mood').addEventListener('click',e=>{const b=e.target.closest('[data-moff],[data-m]');if(!b)return;if(b.dataset.moff!=null){mOff=+b.dataset.moff;renderMood();return}const k=key(addDays(today(),mOff)),v=+b.dataset.m;setEntry(k,{m:state.log[k]?.m===v?null:v})});
+$('wkAvg').onclick=e=>{if(e.target.closest('[data-wkall]')){wkAll=!wkAll;renderWkAvg()}};
 const roMood=new ResizeObserver(drawMood);roMood.observe($('mchart'));
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-padd],[data-pv],[data-pclose],[data-pdel]');if(!b)return;
